@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPin, Mic2, Play, Sparkles, X, Image as ImageIcon, LockKeyhole } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPin, Mic2, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
+import MandateAdmin from '@/components/MandateAdmin';
 import './mandate.css';
 
 const production = [4, 5, 6, 7, 9, 11].map((value, i) => ({ month: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'][i], value }));
@@ -51,7 +52,7 @@ const Index = () => {
 
   return <div className="mandate-app">
     <div className="topline" />
-    <header className="site-header"><div className="header-inner"><div className="brand"><Crest/><div><div className="brand-title">PAINEL <span>DO</span> MANDATO</div><div className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</div></div></div><div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div><div className="header-actions"><div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div><button className="admin-button" disabled title="Administração ainda não conectada"><LockKeyhole size={14}/> Atualizar Dados <span>(Admin)</span></button></div></div></header>
+    <header className="site-header"><div className="header-inner"><div className="brand"><Crest/><div><div className="brand-title">PAINEL <span>DO</span> MANDATO</div><div className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</div></div></div><div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div><div className="header-actions"><div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div><MandateAdmin/></div></div></header>
     <main className="dashboard">
       <section className="intro"><div><div className="section-kicker"><span/> GESTÃO PARLAMENTAR <i/> DISTRITO FEDERAL</div><h1>Visão geral do mandato<span>.</span></h1><p>Acompanhe a atuação parlamentar e os resultados para o Distrito Federal.</p></div><div className="filters"><label><span>PERÍODO / SEMANA</span><div className="select-wrap"><CalendarDays size={15}/><select value={week} onChange={e => setWeek(e.target.value)}><option value="latest">Semana atual · Exemplo</option><option value="previous">Semana anterior · Exemplo</option></select><ChevronDown size={14}/></div></label><label><span>REGIÃO ADMINISTRATIVA</span><div className="select-wrap"><MapPin size={15}/><select value={region} onChange={e => setRegion(e.target.value)}><option value="all">Todas as regiões</option>{regions.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></div></label></div></section>
       <div className="notice"><Sparkles size={14}/><span><strong>Dados demonstrativos.</strong> Os números abaixo são exemplos e não representam informações oficiais do gabinete.</span><span className="notice-end">VISÃO DE EXEMPLO</span></div>
