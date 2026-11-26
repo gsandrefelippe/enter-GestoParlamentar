@@ -1,29 +1,78 @@
-const Index = () => (
-  <main
-    aria-label="New Enter project"
-    className="flex min-h-screen w-full items-center justify-center bg-white"
-  >
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      xmlns="http://www.w3.org/2000/svg"
-      width="55"
-      height="64"
-      viewBox="0 0 144 168"
-      fill="none"
-    >
-      <path
-        d="M72 2C110.66 2 142 33.34 142 72V162C142 164.209 140.209 166 138 166H6C3.791 166 2 164.209 2 162V72C2 33.34 33.34 2 72 2Z"
-        fill="#E3E3E3"
-        stroke="#E9E9E9"
-        strokeWidth="4"
-      />
-      <path
-        d="M72 4C34.445 4 4 34.445 4 72V162L64.457 137.817C69.013 135.995 72 131.583 72 126.676V4Z"
-        fill="white"
-      />
-    </svg>
-  </main>
-);
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPin, Mic2, Play, Sparkles, X, Image as ImageIcon, LockKeyhole } from 'lucide-react';
+import './mandate.css';
+
+const production = [4, 5, 6, 7, 9, 11].map((value, i) => ({ month: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'][i], value }));
+const participation = [
+  { month: 'Jan', Votações: 16, Pronunciamentos: 8, Debates: 4 }, { month: 'Fev', Votações: 18, Pronunciamentos: 10, Debates: 6 },
+  { month: 'Mar', Votações: 20, Pronunciamentos: 12, Debates: 7 }, { month: 'Abr', Votações: 22, Pronunciamentos: 14, Debates: 8 },
+  { month: 'Mai', Votações: 27, Pronunciamentos: 16, Debates: 10 }, { month: 'Jun', Votações: 31, Pronunciamentos: 19, Debates: 12 },
+];
+const areas = [
+  { name: 'Saúde', value: 7, percentage: 38, color: '#24b4f1' }, { name: 'Educação', value: 5, percentage: 27, color: '#19d09c' },
+  { name: 'Infraestrutura', value: 3.7, percentage: 20, color: '#efbd56' }, { name: 'Assistência Social', value: 2.7, percentage: 15, color: '#a78bfa' },
+];
+const videos = ['Defesa da Família e da Fé', 'Combate à Corrupção', 'Segurança Pública'];
+const regions = ['Água Quente', 'Águas Claras', 'Arapoanga', 'Arniqueira', 'Brazlândia', 'Candangolândia', 'Ceilândia', 'Cruzeiro', 'Fercal', 'Gama', 'Guará', 'Itapoã', 'Jardim Botânico', 'Lago Norte', 'Lago Sul', 'Núcleo Bandeirante', 'Paranoá', 'Park Way', 'Planaltina', 'Plano Piloto', 'Recanto das Emas', 'Riacho Fundo', 'Riacho Fundo II', 'Samambaia', 'Santa Maria', 'São Sebastião', 'SCIA/Estrutural', 'SIA', 'Sobradinho', 'Sobradinho II', 'Sol Nascente/Pôr do Sol', 'Sudoeste/Octogonal', 'Taguatinga', 'Varjão', 'Vicente Pires'];
+const seriesColors: Record<string, string> = { Votações: '#27d5a0', Pronunciamentos: '#2aaef2', Debates: '#e8bd5b' };
+const phases = [
+  { label: 'Antes da emenda', footer: 'Situação do local', className: 'red' },
+  { label: 'Projeto viabilizado', footer: 'Projeto visualizado', className: 'blue' },
+  { label: 'Emenda em execução', footer: 'Obra em andamento', className: 'orange' },
+  { label: 'Emenda executada', footer: 'Resultado entregue', className: 'green' },
+];
+const stats = [
+  { title: 'Projetos Apresentados', value: '42', previous: 38, current: 42, icon: FileText, color: 'cyan', target: 'producao', caption: 'Produção legislativa' },
+  { title: 'Em Tramitação', value: '31', previous: 28, current: 31, icon: Layers3, color: 'emerald', target: 'producao', caption: 'Atividade parlamentar' },
+  { title: 'Participações em Plenário', value: '86', previous: 80, current: 86, icon: Mic2, color: 'blue', target: 'plenario', caption: 'Presença e atuação' },
+  { title: 'Emendas Destinadas', value: 'R$ 18,4 mi', previous: 17, current: 18.4, icon: CircleDollarSign, color: 'green', target: 'emendas', caption: 'Investimento destinado' },
+];
+
+function Crest() {
+  return <div className="crest" aria-label="Símbolo institucional ilustrativo"><Landmark size={24}/><span>DF</span></div>;
+}
+function PanelTitle({ eyebrow, title, icon: Icon, extra }: { eyebrow: string; title: string; icon: typeof FileText; extra?: React.ReactNode }) {
+  return <div className="panel-heading"><div className="heading-left"><span className="heading-icon"><Icon size={17}/></span><div><span className="eyebrow">{eyebrow}</span><h2>{title}</h2></div></div>{extra}</div>;
+}
+function Empty({ text = 'Nenhum dado disponível para esta seleção.' }: { text?: string }) { return <div className="empty-chart"><BarChart3 size={24}/><span>{text}</span></div>; }
+
+const Index = () => {
+  const [region, setRegion] = useState('all');
+  const [week, setWeek] = useState('latest');
+  const [selected, setSelected] = useState<number | null>(null);
+  const [activeSeries, setActiveSeries] = useState<string[]>(Object.keys(seriesColors));
+  const [area, setArea] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const empty = region !== 'all';
+  const emptyCharts = empty || week === 'previous';
+  const toggleSeries = (name: string) => setActiveSeries(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]);
+  const selectStat = (index: number) => { setSelected(selected === index ? null : index); document.getElementById(stats[index].target)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
+  return <div className="mandate-app">
+    <div className="topline" />
+    <header className="site-header"><div className="header-inner"><div className="brand"><Crest/><div><div className="brand-title">PAINEL <span>DO</span> MANDATO</div><div className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</div></div></div><div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div><div className="header-actions"><div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div><button className="admin-button" disabled title="Administração ainda não conectada"><LockKeyhole size={14}/> Atualizar Dados <span>(Admin)</span></button></div></div></header>
+    <main className="dashboard">
+      <section className="intro"><div><div className="section-kicker"><span/> GESTÃO PARLAMENTAR <i/> DISTRITO FEDERAL</div><h1>Visão geral do mandato<span>.</span></h1><p>Acompanhe a atuação parlamentar e os resultados para o Distrito Federal.</p></div><div className="filters"><label><span>PERÍODO / SEMANA</span><div className="select-wrap"><CalendarDays size={15}/><select value={week} onChange={e => setWeek(e.target.value)}><option value="latest">Semana atual · Exemplo</option><option value="previous">Semana anterior · Exemplo</option></select><ChevronDown size={14}/></div></label><label><span>REGIÃO ADMINISTRATIVA</span><div className="select-wrap"><MapPin size={15}/><select value={region} onChange={e => setRegion(e.target.value)}><option value="all">Todas as regiões</option>{regions.map(item => <option key={item}>{item}</option>)}</select><ChevronDown size={14}/></div></label></div></section>
+      <div className="notice"><Sparkles size={14}/><span><strong>Dados demonstrativos.</strong> Os números abaixo são exemplos e não representam informações oficiais do gabinete.</span><span className="notice-end">VISÃO DE EXEMPLO</span></div>
+      <div className="section-label"><div><span className="section-number">01</span> INDICADORES DO MANDATO</div><span className="small-muted">Selecione um indicador para explorar <ArrowRight size={13}/></span></div>
+      <section className="kpi-grid" aria-label="Indicadores do mandato">{stats.map((stat, i) => {
+        const Icon = stat.icon; const value = week === 'latest' ? stat.value : i === 3 ? 'R$ 17,0 mi' : String(stat.previous); const percentage = ((stat.current - stat.previous) / stat.previous * 100).toFixed(1).replace('.', ',');
+        return <button key={stat.title} className={`kpi ${stat.color} ${selected === i ? 'is-selected' : ''}`} onClick={() => selectStat(i)} aria-pressed={selected === i}><div className="kpi-top"><span className="kpi-icon"><Icon size={20}/></span><ArrowUpRight size={16} className="kpi-arrow"/></div><span className="kpi-title">{stat.title}</span><strong>{empty ? '—' : value}</strong><div className="kpi-bottom"><span className="kpi-caption">{stat.caption}</span>{selected === i && !empty && week === 'latest' ? <span className="change">↑ {percentage}% vs. semana anterior</span> : selected === i ? <span className="change muted">Comparativo indisponível</span> : <span className="kpi-link">Ver detalhes <ArrowRight size={12}/></span>}</div></button>;
+      })}</section>
+      <div className="section-label main-label"><div><span className="section-number">02</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
+      <section className="middle-grid">
+        <article id="producao" className={`panel chart-panel ${selected !== null && stats[selected].target === 'producao' ? 'highlight' : ''}`}><PanelTitle eyebrow="ATIVIDADE LEGISLATIVA" title="Produção Legislativa" icon={BarChart3} extra={<span className="period-tag">MENSAL</span>}/><div className="panel-description">Projetos apresentados ao longo do tempo</div><div className="chart-box">{emptyCharts ? <Empty/> : <ResponsiveContainer width="100%" height="100%"><BarChart data={production} margin={{ top: 24, right: 4, left: -26, bottom: 0 }}><defs><linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#35c8ef"/><stop offset="100%" stopColor="#138bb3"/></linearGradient><linearGradient id="barGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#43e2b1"/><stop offset="100%" stopColor="#0b907d"/></linearGradient></defs><CartesianGrid vertical={false} stroke="#203c4b" strokeDasharray="3 5"/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#718b9a', fontSize: 11 }} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{ fill: '#718b9a', fontSize: 10 }} allowDecimals={false}/><Tooltip cursor={{ fill: 'rgba(255,255,255,.04)' }} contentStyle={{ background: '#0b2634', border: '1px solid #285263', borderRadius: 8, color: '#fff' }} formatter={(value) => [value, 'Projetos']}/><Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={32}>{production.map((_, i) => <Cell key={i} fill={i % 2 ? 'url(#barGreen)' : 'url(#barGradient)'}/>)}<LabelList dataKey="value" position="top" fill="#cce3e8" fontSize={10}/></Bar></BarChart></ResponsiveContainer>}</div><div className="panel-foot"><span><i className="legend-dot cyan-dot"/> Projetos apresentados</span><span>JAN — JUN</span></div></article>
+        <article id="plenario" className={`panel chart-panel ${selected !== null && stats[selected].target === 'plenario' ? 'highlight' : ''}`}><PanelTitle eyebrow="PRESENÇA E PARTICIPAÇÃO" title="Participação em Plenário" icon={Mic2} extra={<span className="period-tag">MENSAL</span>}/><div className="panel-description">Atuação em votações, falas e debates</div><div className="line-legend">{Object.keys(seriesColors).map(name => <button key={name} onClick={() => toggleSeries(name)} className={!activeSeries.includes(name) ? 'off' : ''}><i style={{ background: seriesColors[name] }}/>{name}</button>)}</div><div className="chart-box line-box">{emptyCharts ? <Empty/> : <ResponsiveContainer width="100%" height="100%"><LineChart data={participation} margin={{ top: 20, right: 15, left: -26, bottom: 0 }}><CartesianGrid vertical={false} stroke="#203c4b" strokeDasharray="3 5"/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#718b9a', fontSize: 11 }} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{ fill: '#718b9a', fontSize: 10 }}/><Tooltip contentStyle={{ background: '#0b2634', border: '1px solid #285263', borderRadius: 8 }}/>{Object.keys(seriesColors).filter(name => activeSeries.includes(name)).map(name => <Line key={name} type="monotone" dataKey={name} stroke={seriesColors[name]} strokeWidth={2.2} dot={{ r: 3, fill: seriesColors[name], strokeWidth: 0 }} activeDot={{ r: 5 }}><LabelList dataKey={name} position="top" fill={seriesColors[name]} fontSize={9}/></Line>)}</LineChart></ResponsiveContainer>}</div><div className="panel-foot"><span>Comparativo por modalidade</span><span>JAN — JUN</span></div></article>
+        <article className="panel video-panel"><PanelTitle eyebrow="VOZ DO MANDATO" title="Recortes de Discursos" icon={Play}/><div className="panel-description">Pautas e posicionamentos em destaque</div><div className="video-list">{videos.map((item, i) => <button key={item} className="video-item" onClick={() => setVideo(item)}><span className={`video-thumb thumb-${i}`}><Landmark size={25} strokeWidth={1}/><span className="play-button"><Play size={12} fill="currentColor"/></span></span><span className="video-copy"><span>DISCURSO <b>0{i + 1}</b></span><strong>{item}</strong><small>Ver recorte <ArrowRight size={11}/></small></span><ArrowUpRight className="video-arrow" size={15}/></button>)}</div><div className="video-footer">CONTEÚDO DO GABINETE <span>● ● ●</span></div></article>
+      </section>
+      <div className="section-label main-label"><div><span className="section-number">03</span> IMPACTO NO DISTRITO FEDERAL</div><span className="small-muted">RECURSOS QUE TRANSFORMAM</span></div>
+      <section className="bottom-grid"><article id="emendas" className={`panel donut-panel ${selected !== null && stats[selected].target === 'emendas' ? 'highlight' : ''}`}><PanelTitle eyebrow="INVESTIMENTO PÚBLICO" title="Destinação por Área" icon={CircleDollarSign}/><div className="panel-description">Distribuição dos recursos destinados</div>{emptyCharts ? <Empty/> : <div className="donut-content"><div className="donut-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={areas} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="89%" paddingAngle={3} stroke="none" onClick={entry => setArea(area === entry.name ? null : entry.name)}>{areas.map(item => <Cell key={item.name} fill={item.color} opacity={area && area !== item.name ? .35 : 1} style={{ cursor: 'pointer' }}/>)}</Pie><Tooltip contentStyle={{ background: '#0b2634', border: '1px solid #285263', borderRadius: 8 }} formatter={(value) => [`R$ ${String(value).replace('.', ',')} mi`, 'Valor']}/></PieChart></ResponsiveContainer><div className="donut-center"><span>TOTAL DESTINADO</span><strong>R$ 18,4</strong><small>MILHÕES</small></div></div><div className="area-legend">{areas.map(item => <button key={item.name} onClick={() => setArea(area === item.name ? null : item.name)} className={area && area !== item.name ? 'off' : ''}><i style={{ background: item.color }}/><span><strong>{item.name}</strong><small>R$ {item.value.toFixed(1).replace('.', ',')} mi</small></span><b>{item.percentage}%</b></button>)}</div></div>}</article>
+        <article className="panel timeline-panel"><PanelTitle eyebrow="DA DESTINAÇÃO À ENTREGA" title="Resultados das Emendas" icon={Landmark} extra={<span className="period-tag">4 ETAPAS</span>}/><div className="timeline-top"><div className="panel-description">Acompanhe a evolução de cada projeto</div><button className="clear-filter" onClick={() => setArea(null)}>{area ? `${area} ×` : 'Todas as áreas'}</button></div><div className="timeline-empty"><MapPin size={14}/>{area ? `Nenhuma obra cadastrada em ${area}.` : 'Nenhuma obra cadastrada ainda.'} <span>O gabinete poderá adicionar obras e localidades.</span></div><div className="timeline">{phases.map((phase, i) => <div className="phase" key={phase.label}><div className="phase-number">0{i + 1}{i < 3 && <ArrowRight size={14}/>}</div><div className={`phase-image ${phase.className}`}><ImageIcon size={25} strokeWidth={1.2}/><span>Imagem não disponível</span></div><span className={`phase-badge ${phase.className}`}>{phase.label}</span><strong>{phase.footer}</strong></div>)}</div></article></section>
+      <footer className="footer"><div><Crest/><span><strong>PAINEL DO MANDATO</strong><small>Gabinete Parlamentar • Deputado Daniel de Castro</small></span></div><p>Transparência, trabalho e compromisso com o DF.</p><span>PAINEL INSTITUCIONAL <i>•</i> DADOS DEMONSTRATIVOS</span></footer>
+    </main>
+    {video && <div className="modal-backdrop" onClick={() => setVideo(null)}><div className="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-title" onClick={e => e.stopPropagation()}><button className="close-modal" aria-label="Fechar" onClick={() => setVideo(null)}><X size={20}/></button><span className="eyebrow">RECORTES DE DISCURSOS</span><h2 id="video-title">{video}</h2><div className="video-placeholder"><Play size={28}/><strong>Vídeo ainda não disponibilizado</strong><span>O link e o resumo poderão ser cadastrados pelo gabinete.</span></div></div></div>}
+  </div>;
+};
 
 export default Index;

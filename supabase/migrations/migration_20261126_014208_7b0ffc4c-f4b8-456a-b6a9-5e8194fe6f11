@@ -1,0 +1,3 @@
+REVOKE ALL ON public.mandato_admins, public.atualizacoes_mandato, public.projetos_legislativos, public.participacoes_plenario, public.recortes_discursos, public.emendas_destinadas, public.obras_etapas FROM anon, authenticated;
+GRANT SELECT ON public.atualizacoes_mandato, public.projetos_legislativos, public.participacoes_plenario, public.recortes_discursos, public.emendas_destinadas, public.obras_etapas TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.atualizacoes_mandato, public.projetos_legislativos, public.participacoes_plenario, public.recortes_discursos, public.emendas_destinadas, public.obras_etapas TO authenticated;
