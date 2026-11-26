@@ -1,0 +1,23 @@
+# Painel do Mandato
+
+Criar um dashboard público, responsivo e interativo para o gabinete do Deputado Daniel de Castro (PP), com edição restrita à equipe autorizada. Os números fornecidos serão publicados como dados oficiais iniciais, conforme solicitado, sem inventar registros individuais, datas, regiões ou evidências para justificá-los. Não serão adicionados pagamentos, análise de visitantes ou integrações externas além da exibição de vídeos informados pelo gabinete.
+
+## Experiência do painel
+
+- [ ] Apresentar a identidade institucional escura solicitada, com azul-marinho e verde-escuro, detalhes em esmeralda e ciano, efeito de vidro e composição adaptada a celular e computador. O cabeçalho terá o título, o nome do gabinete e uma silhueta estilizada de Brasília. Na ausência de brasão fornecido, usar um símbolo institucional ilustrativo, sem identificá-lo como brasão oficial.
+- [ ] Exibir os quatro indicadores iniciais: 42 projetos apresentados, 31 em tramitação, 86 participações em plenário e R$ 18,4 milhões em emendas. Ao selecionar um indicador, destacar o painel correspondente, com opção de desfazer a seleção.
+- [ ] Apresentar a produção legislativa de janeiro a junho com os valores 4, 5, 6, 7, 9 e 11, rótulos e detalhes interativos. Exibir as três séries de participação informadas, com marcadores, valores, legenda interativa e possibilidade de ocultar ou reexibir cada série. Os totais e as séries serão mantidos conforme fornecidos, sem presumir relações que não foram informadas.
+- [ ] Disponibilizar visão geral e filtros por região administrativa e período para dados que tenham essas informações cadastradas. Não atribuir os números iniciais a uma região ou ano não informados: quando não houver dados suficientes para um filtro, apresentar um estado claro de ausência de dados, sem fabricar resultados.
+- [ ] Mostrar os três títulos de recortes solicitados. O modal exibirá o vídeo e o resumo quando cadastrados; até lá, informará que ainda não foram disponibilizados. Links aceitos de YouTube e Instagram serão tratados conforme as possibilidades de incorporação de cada plataforma; quando a incorporação não estiver disponível, oferecer abertura do link original, sem prometer reprodução embutida.
+- [ ] Exibir a rosca de destinação com total de R$ 18,4 milhões e os valores e percentuais fornecidos para Saúde, Educação, Infraestrutura e Assistência Social. A seleção de uma área filtrará as obras correspondentes, com opção de limpar o filtro e indicação quando não houver obras cadastradas.
+- [ ] Apresentar um seletor de obra ou emenda e a linha do tempo das quatro fases solicitadas: antes, projeto, execução e entrega. Exibir as fotos reais cadastradas e indicar claramente fases ou obras ainda sem imagem, sem usar fotografias fictícias como evidência de resultados reais.
+
+## Dados e administração
+
+- [ ] Usar o Enter Cloud para persistir os dados e as mídias, criando as tabelas `projetos_legislativos`, `participacoes_plenario`, `recortes_discursos`, `emendas_destinadas` e `obras_etapas`, além das estruturas necessárias para os indicadores agregados e permissões. Manter os valores iniciais como dados oficiais agregados, sem gerar lançamentos detalhados artificiais.
+- [ ] Incluir acesso discreto ao modo de edição, protegido por autenticação. Somente contas explicitamente autorizadas pelo gabinete poderão alterar conteúdo ou enviar imagens; cadastro público não concederá acesso administrativo. Será necessário definir a primeira conta autorizada durante a configuração, sem publicar senhas ou chaves no código.
+- [ ] Permitir à equipe atualizar indicadores e séries, manter projetos, participações e emendas, cadastrar ou atualizar recortes com título, resumo e link, e administrar obras e as imagens de suas quatro etapas, sem editar código. Validar campos e arquivos, indicar erros e confirmar o resultado de cada gravação.
+- [ ] Restringir alterações e uploads no backend, não apenas na interface. Como a consulta é pública, os dados e imagens publicados no painel poderão ser acessados por visitantes; informações privadas não devem ser cadastradas como conteúdo público. Preservar os dados existentes em alterações futuras.
+- [ ] Exibir mensagens claras se dados, imagens ou vídeos não estiverem disponíveis ou se houver falha de conexão, sem apresentar uma gravação malsucedida como concluída.
+
+O Enter Cloud e o armazenamento são necessários para edição e persistência; seu uso pode estar sujeito aos limites e custos do plano contratado. A primeira prévia mostrará a experiência visual e os dados iniciais antes da configuração do backend; a conexão e a administração serão concluídas depois da prévia.
