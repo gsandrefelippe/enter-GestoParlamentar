@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
-import { formatarMoeda, formatarNumero, rotuloStatus, type Obra } from '@/lib/mandate';
+import { MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import DonutExecutivo, { type FatiaDonut } from '@/components/tv/DonutExecutivo';
+import { formatarMoeda, formatarNumero, progressoObra, rotuloStatus, type Obra } from '@/lib/mandate';
 import { DF_CONTORNO, DF_REGIOES, DF_RODOVIAS, DF_VIEWBOX } from '@/lib/df-geo';
 
 type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean; exemplo?: boolean };
@@ -16,6 +17,21 @@ const CAMADAS: { id: Camada; rotulo: string; curto: string }[] = [
 
 const CORES = ['#0E2240', '#1D4ED8', '#0EA5E9', '#10B981'];
 const BORDAS = ['#1E3A5F', '#2B5BC7', '#0B84BC', '#0E9F73'];
+
+const STATUS_DONUT = [
+  { rotulo: 'Entregues', cor: '#10B981' },
+  { rotulo: 'Em Execução', cor: '#0EA5E9' },
+  { rotulo: 'Empenhadas', cor: '#D4AF37' },
+  { rotulo: 'Indicadas', cor: '#3B82F6' },
+] as const;
+
+function indiceStatusObra(obra: Obra) {
+  const etapas = progressoObra(obra);
+  if (etapas[3]) return 0;
+  if (etapas[2]) return 1;
+  if (etapas[1]) return 2;
+  return 3;
+}
 
 type Resumo = { emendas: number; valor: number; obras: number; entregues: number; andamento: number; projetos: Obra[] };
 
@@ -68,12 +84,6 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
     return mapa;
   }, [obras]);
 
-  const topRegioes = useMemo(() => [...resumos.entries()]
-    .filter(([, resumo]) => resumo.valor > 0)
-    .sort((a, b) => b[1].valor - a[1].valor)
-    .slice(0, 5), [resumos]);
-  const maiorInvestimento = topRegioes[0]?.[1].valor ?? 0;
-
   useEffect(() => {
     if (!rotacao) { setDestaque(null); return; }
     if (tv) {
@@ -98,7 +108,7 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
         return nome;
       };
       setDestaque(proximaRa());
-      const timerTv = window.setInterval(() => setDestaque(proximaRa()), 3000);
+      const timerTv = window.setInterval(() => setDestaque(proximaRa()), 6000);
       return () => window.clearInterval(timerTv);
     }
     if (regiao !== 'all') { setDestaque(null); return; }
@@ -116,6 +126,20 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
   const selecionado = regiao !== 'all' ? regiao : destaque;
   const dadosSelecionados = selecionado ? resumos.get(selecionado) ?? vazio : null;
   const centro = selecionado ? DF_REGIOES.find(item => item.nome === selecionado)?.centro : null;
+
+  const fatiasRegiao = useMemo<FatiaDonut[]>(() => {
+    const resumo = selecionado ? resumos.get(selecionado) : null;
+    const contagem = [0, 0, 0, 0];
+    resumo?.projetos.forEach(obra => { contagem[indiceStatusObra(obra)] += 1; });
+    const total = contagem.reduce((soma, valor) => soma + valor, 0);
+    return STATUS_DONUT.map((fatia, indice) => ({
+      rotulo: fatia.rotulo,
+      valor: contagem[indice],
+      cor: fatia.cor,
+      percentual: total > 0 ? Math.round((contagem[indice] / total) * 100) : 0,
+      detalhe: `${formatarNumero(contagem[indice])} ${contagem[indice] === 1 ? 'obra' : 'obras'}`,
+    }));
+  }, [selecionado, resumos]);
 
   const totalDF = obras.reduce((soma, obra) => soma + (obra.valor ?? 0), 0);
   const entreguesDF = obras.filter(obra => obra.status === 'concluida' || obra.etapas.some(item => item.etapa === 4 && item.imagem_url)).length;
@@ -248,39 +272,16 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
         </div>
       </div>}
 
-      {tv && <div className="map-tv-painel">
-        <div className="map-tv-painel-head">
-          <span><BarChart3 size={13}/> Top 5 regiões · investimento no DF</span>
-          {exemplo && <b>EXEMPLO</b>}
-        </div>
-        <div className="map-tv-bars">
-          {topRegioes.length === 0
-            ? <p className="map-empty">Sem investimento registrado nesta semana.</p>
-            : topRegioes.map(([nome, resumo], indice) => <div className="map-tv-bar-row" key={nome}>
-              <div className="map-tv-bar-top">
-                <span>{nome}</span>
-                <strong>{formatarMoeda(resumo.valor)}</strong>
-              </div>
-              <div className="map-tv-bar-track">
-                <i style={{
-                  width: `${Math.max(5, Math.round((resumo.valor / maiorInvestimento) * 100))}%`,
-                  animationDelay: `${indice * 90}ms`,
-                }}/>
-              </div>
-            </div>)}
-        </div>
-        <div className="map-tv-taxa" key={selecionado ?? 'todo-df'}>
-          <div className="map-tv-ring" style={{ background: `conic-gradient(from -90deg, #10B981 0%, #D4AF37 ${percentual}%, rgba(148, 163, 184, .16) ${percentual}% 100%)` }}>
-            <div className="map-tv-ring-centro"><strong>{percentual}%</strong></div>
-          </div>
-          <div className="map-tv-taxa-texto">
-            <span>Taxa de execução</span>
-            <strong>{selecionado ?? 'Todo o Distrito Federal'}</strong>
-            <small>{dadosSelecionados && dadosSelecionados.obras > 0
-              ? `${formatarNumero(dadosSelecionados.entregues)} de ${formatarNumero(dadosSelecionados.obras)} obras entregues`
-              : 'Sem obras registradas'}</small>
-          </div>
-        </div>
+      {tv && <div className="map-tv-donut" key={selecionado ?? 'todo-df'}>
+        <DonutExecutivo
+          titulo={selecionado ? `Obras por status · ${selecionado}` : 'Obras por status no DF'}
+          fatias={fatiasRegiao}
+          centroValor={formatarNumero(dadosSelecionados?.obras ?? 0)}
+          centroRotulo="Obras"
+          exemplo={exemplo}
+          formatar={valor => `${formatarNumero(valor)} ${valor === 1 ? 'obra' : 'obras'}`}
+          textoVazio="Sem obras registradas nesta RA"
+        />
       </div>}
 
       <p className="map-note"><MapPin size={11}/> Limites simplificados a partir de perímetros públicos das RAs; Arapoanga não possui polígono separado nesta base cartográfica.{semRegiao > 0 ? ` ${semRegiao} obra(s) sem região informada.` : ''}</p>

@@ -16,6 +16,7 @@ type Props = {
   exemplo?: boolean;
   atraso?: number;
   formatar: (valor: number) => string;
+  textoVazio?: string;
 };
 
 const TOOLTIP = {
@@ -32,7 +33,7 @@ const TOOLTIP = {
   wrapperStyle: { zIndex: 20 },
 };
 
-export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, exemplo, atraso = 0, formatar }: Props) {
+export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, exemplo, atraso = 0, formatar, textoVazio = 'Sem registros nesta semana' }: Props) {
   const total = fatias.reduce((soma, fatia) => soma + fatia.valor, 0);
   const comDados = total > 0;
 
@@ -84,7 +85,7 @@ export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotu
             <small>{fatia.detalhe}</small>
           </li>)}
         </ul>
-      </> : <div className="tv-donut-vazio">Sem registros nesta semana</div>}
+      </> : <div className="tv-donut-vazio">{textoVazio}</div>}
     </div>
   </div>;
 }

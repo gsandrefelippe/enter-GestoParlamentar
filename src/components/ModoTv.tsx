@@ -14,7 +14,8 @@ import {
 } from '@/lib/mandate';
 
 const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas', 'Voz do mandato'];
-const DURACOES = [15, 45, 15, 20, 30];
+const DURACOES = [15, 72, 15, 20, 30];
+const DURACAO_KPI_TV = 4000;
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
 const TOOLTIP = {
   contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF' },
@@ -82,16 +83,20 @@ const DEMO_MAPA_TITULOS = ['Ampliação da UBS', 'Revitalização de via urbana'
 const DEMO_MAPA_AREAS = ['Saúde', 'Infraestrutura', 'Educação', 'Infraestrutura'];
 
 const DEMO_MAPA_OBRAS: Obra[] = DEMO_MAPA_BASE.flatMap(({ regiao, valor, obras, entregues }) =>
-  Array.from({ length: obras }, (_, indice) => ({
-    id: `demo-mapa-${regiao}-${indice}`,
-    titulo: `${DEMO_MAPA_TITULOS[indice % DEMO_MAPA_TITULOS.length]} · ${regiao}`,
-    area: DEMO_MAPA_AREAS[indice % DEMO_MAPA_AREAS.length],
-    localidade: null,
-    regiao,
-    valor: Math.round(valor / obras),
-    status: indice < entregues ? 'concluida' : 'em_execucao',
-    etapas: [],
-  } as Obra)));
+  Array.from({ length: obras }, (_, indice) => {
+    const entregue = indice < entregues;
+    const fase = indice % 3;
+    return {
+      id: `demo-mapa-${regiao}-${indice}`,
+      titulo: `${DEMO_MAPA_TITULOS[indice % DEMO_MAPA_TITULOS.length]} · ${regiao}`,
+      area: DEMO_MAPA_AREAS[indice % DEMO_MAPA_AREAS.length],
+      localidade: null,
+      regiao,
+      valor: Math.round(valor / obras),
+      status: entregue ? 'concluida' : fase === 1 ? 'em_execucao' : 'planejada',
+      etapas: !entregue && fase === 2 ? [{ etapa: 2, imagem_url: 'demo' }] : [],
+    } as Obra;
+  }));
 
 type Props = {
   aoFechar: () => void;
@@ -108,7 +113,7 @@ type Props = {
 };
 
 function TvKpi({ titulo, valor, moeda, icone: Icone, cor }: { titulo: string; valor: number; moeda: boolean; icone: typeof FileText; cor: string }) {
-  const exibido = useCountUp(valor, 1000);
+  const exibido = useCountUp(valor, DURACAO_KPI_TV);
   return <div className={`tv-kpi ${cor}`}>
     <span className="tv-kpi-icon"><Icone size={26}/></span>
     <span className="tv-kpi-label">{titulo}</span>
