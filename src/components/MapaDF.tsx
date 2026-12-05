@@ -28,6 +28,15 @@ function nivel(valor: number, camada: Camada) {
   return valor <= 1 ? 1 : valor <= 2 ? 2 : 3;
 }
 
+function linhasDoNome(nome: string) {
+  if (nome.length <= 15) return [nome];
+  const meio = Math.floor(nome.length / 2);
+  let corte = nome.lastIndexOf(' ', meio);
+  if (corte < 4) corte = nome.indexOf(' ', meio);
+  if (corte < 0) return [nome];
+  return [nome.slice(0, corte), nome.slice(corte + 1)];
+}
+
 function legenda(camada: Camada) {
   if (camada === 'valor') return ['Sem investimento', 'até R$ 800 mil', 'R$ 800 mil a R$ 2 mi', 'acima de R$ 2 mi'];
   if (camada === 'obras') return ['Não informado', '1 a 2 obras', '3 a 4 obras', '5 ou mais'];
@@ -132,6 +141,12 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
       </div>
 
       <svg viewBox={`0 0 ${DF_VIEWBOX.w} ${DF_VIEWBOX.h}`} role="group" aria-label="Mapa do Distrito Federal por Região Administrativa">
+        <defs>
+          <linearGradient id="mapAmber" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FACC15"/>
+            <stop offset="100%" stopColor="#F59E0B"/>
+          </linearGradient>
+        </defs>
         <g transform={transformacao}>
           <path d={DF_CONTORNO} fill="#081A2E" stroke="rgba(212,175,55,.32)" strokeWidth={1.4}/>
           {DF_REGIOES.map(item => {
@@ -155,9 +170,9 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
               {item.caminhos.map((caminho, indice) => <path
                 key={indice}
                 d={caminho}
-                fill={CORES[faixa]}
-                stroke={realcado ? '#D4AF37' : BORDAS[faixa]}
-                strokeWidth={realcado ? 2.4 : 0.8}
+                fill={realcado ? 'url(#mapAmber)' : CORES[faixa]}
+                stroke={realcado ? '#FFFFFF' : BORDAS[faixa]}
+                strokeWidth={realcado ? 2.5 : 0.8}
                 className="map-path"
               />)}
             </g>;
@@ -165,10 +180,11 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
 
           {DF_RODOVIAS.map(rodovia => <path key={rodovia.nome} d={rodovia.caminho} className="map-road" fill="none"/> )}
 
-          {centro && <>
-            <circle cx={centro[0]} cy={centro[1]} r={14} className="map-pulse"/>
-            <circle cx={centro[0]} cy={centro[1]} r={4.5} className="map-marker"/>
-          </>}
+          {centro && <circle cx={centro[0]} cy={centro[1]} r={16} className="map-pulse"/>}
+
+          {selecionado && centro && <text x={centro[0]} y={centro[1]} textAnchor="middle" className="map-region-label">
+            {linhasDoNome(selecionado).map((linha, indice, lista) => <tspan key={linha} x={centro[0]} dy={indice === 0 ? (lista.length > 1 ? '-0.35em' : '0.32em') : '1em'}>{linha}</tspan>)}
+          </text>}
         </g>
       </svg>
 

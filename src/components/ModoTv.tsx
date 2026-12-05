@@ -8,12 +8,12 @@ import RelogioDigital from '@/components/RelogioDigital';
 import { useCountUp } from '@/hooks/useCountUp';
 import {
   AREA_CORES, DEMO_ATUAL, ETAPAS_ENTREGA,
-  formatarMoeda, formatarNumero, fotoDaObra, progressoObra, rotuloStatus, totalDestinacao,
+  formatarMoeda, formatarNumero, fotoDaObra, idYoutube, progressoObra, rotuloStatus, totalDestinacao,
   type Atualizacao, type DiscursoTema, type Obra, type Recorte, type TemaDiscurso,
 } from '@/lib/mandate';
 
-const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas'];
-const DURACOES = [15, 45, 15, 15];
+const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas', 'Voz do mandato'];
+const DURACOES = [15, 45, 15, 15, 30];
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
 const TOOLTIP = {
   contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF' },
@@ -210,17 +210,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
           </div>
           <div className="tv-line-legend">{Object.keys(SERIES).map(nome => <span key={nome}><i style={{ background: SERIES[nome] }}/>{nome}</span>)}</div>
         </div>
-        <aside className="tv-temas">
-          <span className="eyebrow">DISCURSOS E PAUTAS POR TEMA</span>
-          {temas.slice(0, 5).map(tema => {
-            const video = discursos.find(item => item.tema_id === tema.id && item.youtube_url);
-            return <div className="tv-tema" key={tema.id}>
-              <span className="tv-tema-icon"><TemaIcone icone={tema.icone} size={15}/></span>
-              <div><strong>{tema.nome}</strong><small>{video ? 'Vídeo disponível' : 'Aguardando link do YouTube'}</small></div>
-            </div>;
-          })}
-          {temas.length === 0 && <p className="tv-empty">Temas em configuração.</p>}
-        </aside>
+
       </section>}
 
       {estado.cena === 3 && <section className="tv-scene tv-cena tv-cena-4" key="cena-4">
@@ -240,6 +230,34 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
           </article>;
         })}
         {vitrine.length === 0 && <p className="tv-empty">Nenhuma emenda cadastrada.</p>}
+      </section>}
+
+      {estado.cena === 4 && <section className="tv-scene tv-cena tv-cena-5" key="cena-5">
+        <div className="tv-voz-head">
+          <span className="eyebrow">VOZ DO MANDATO</span>
+          <h2>Discursos por tema de defesa</h2>
+        </div>
+        <div className="tv-voz-grid">
+          {temas.map(tema => {
+            const video = discursos.find(item => item.tema_id === tema.id);
+            const id = idYoutube(video?.youtube_url);
+            return <article className="tv-voz-card" key={tema.id}>
+              <div className="tv-voz-media">
+                {id
+                  ? <img src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`} alt=""/>
+                  : <div className="tv-voz-empty"><TemaIcone icone={tema.icone} size={30}/><span>Espaço Oficial</span></div>}
+                {id && <span className="tv-voz-play"><Play size={16}/></span>}
+                <span className="tv-voz-badge">{id ? 'VÍDEO DISPONÍVEL' : 'AGUARDANDO LINK'}</span>
+              </div>
+              <div className="tv-voz-body">
+                <span className="tv-voz-tema"><TemaIcone icone={tema.icone} size={13}/> {tema.nome}</span>
+                <h3>{video?.titulo ?? 'Pronunciamento em destaque'}</h3>
+                <p>{tema.descricao}</p>
+              </div>
+            </article>;
+          })}
+          {temas.length === 0 && <p className="tv-empty">Temas em configuração.</p>}
+        </div>
       </section>}
     </main>
 

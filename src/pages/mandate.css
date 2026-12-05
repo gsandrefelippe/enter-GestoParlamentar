@@ -417,11 +417,12 @@ h1, h2, h3, strong { color: var(--ink); }
 .map-path { transition: fill .25s, stroke .2s; vector-effect: non-scaling-stroke; }
 .map-region { cursor: pointer; outline: none; }
 .map-region:hover .map-path { stroke: #D4AF37; stroke-width: 2; }
-.map-region.active .map-path { filter: drop-shadow(0 0 6px rgba(212, 175, 55, .9)); }
+.map-region.active .map-path { filter: drop-shadow(0 0 9px rgba(250, 204, 21, .95)); }
+.map-region-label { fill: #050D1A; font: 800 13px Manrope, sans-serif; letter-spacing: .2px; paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; text-transform: uppercase; }
 .map-region:focus-visible .map-path { stroke: #D4AF37; stroke-width: 2.2; }
 .map-road { stroke: rgba(203, 213, 225, .32); stroke-width: 1; stroke-dasharray: 5 6; vector-effect: non-scaling-stroke; pointer-events: none; }
-.map-pulse { fill: rgba(212, 175, 55, .16); stroke: rgba(212, 175, 55, .55); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: pulsar 2.2s ease-out infinite; pointer-events: none; }
-.map-marker { fill: #F3E3A3; stroke: #050D1A; stroke-width: 1.2; pointer-events: none; }
+.map-pulse { fill: rgba(255, 255, 255, .14); stroke: rgba(255, 255, 255, .8); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: pulsar 2.2s ease-out infinite; pointer-events: none; }
+.map-marker { fill: #050D1A; stroke: #FFFFFF; stroke-width: 1.4; pointer-events: none; }
 @keyframes pulsar { 0% { transform: scale(.45); opacity: .9; } 70% { transform: scale(2.3); opacity: 0; } 100% { transform: scale(2.3); opacity: 0; } }
 .map-tools { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
 .map-tools button { width: 27px; height: 27px; display: flex; align-items: center; justify-content: center; border-radius: 5px; border: 1px solid rgba(212, 175, 55, .4); background: rgba(5, 13, 26, .88); color: #F3E3A3; }
@@ -571,6 +572,7 @@ h1, h2, h3, strong { color: var(--ink); }
 .map-canvas.tv { border: 0; background: transparent; height: 100%; display: flex; align-items: center; }
 .map-canvas.tv .map-tools, .map-canvas.tv .map-layers, .map-canvas.tv .map-note { display: none; }
 .map-canvas.tv svg { pointer-events: none; max-height: 100%; }
+.map-canvas.tv .map-region-label { font-size: 17px; stroke-width: 3.6px; }
 
 /* ---------- MODO TV ---------- */
 .tv-root { position: fixed; inset: 0; z-index: 9500; background: #050D1A; color: #FFFFFF; display: flex; flex-direction: column; overflow: hidden; }
@@ -618,7 +620,7 @@ h1, h2, h3, strong { color: var(--ink); }
 .tv-map-wrap .map-selected-grid strong { font-size: 17px; }
 .tv-map-wrap .map-heat-row { font-size: 12px; }
 .tv-map-wrap .map-roads-note { display: none; }
-.tv-cena-3 { display: grid; grid-template-columns: 1.1fr 1.1fr .8fr; gap: 16px; }
+.tv-cena-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .tv-chart-card { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(11, 30, 59, .55); padding: 16px; }
 .tv-chart-card h3 { font: 700 13px Manrope, sans-serif; letter-spacing: .5px; margin: 0 0 6px; text-transform: uppercase; color: #FFFFFF; }
 .tv-chart-box { flex: 1; min-height: 240px; }
@@ -699,6 +701,22 @@ h1, h2, h3, strong { color: var(--ink); }
 .tv-tema-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #F3E3A3; border: 1px solid rgba(212, 175, 55, .4); background: rgba(212, 175, 55, .1); flex-shrink: 0; }
 .tv-tema strong { display: block; font-size: 12.5px; color: #FFFFFF; line-height: 1.2; }
 .tv-tema small { font-size: 9.5px; color: #CBD5E1; }
+
+
+/* ---------- Cena 05: voz do mandato ---------- */
+.tv-cena-5 { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.tv-voz-head h2 { font: 800 clamp(20px, 1.9vw, 34px) Manrope, sans-serif; margin: 4px 0 0; color: #FFFFFF; letter-spacing: -.5px; }
+.tv-voz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; flex: 1; min-height: 0; }
+.tv-voz-card { border: 1px solid rgba(212, 175, 55, .55); border-radius: 12px; background: linear-gradient(160deg, rgba(14, 31, 58, .96), rgba(6, 16, 32, .96)); overflow: hidden; display: flex; flex-direction: column; min-height: 0; box-shadow: 0 0 26px rgba(212, 175, 55, .1); }
+.tv-voz-media { position: relative; flex: 1 1 45%; min-height: 120px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 42%, rgba(212, 175, 55, .2), transparent 70%), #081A2E; }
+.tv-voz-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tv-voz-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #F3E3A3; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+.tv-voz-play { position: absolute; width: 46px; height: 46px; border-radius: 50%; background: rgba(5, 13, 26, .78); border: 1px solid #FACC15; display: flex; align-items: center; justify-content: center; color: #FFFFFF; }
+.tv-voz-badge { position: absolute; top: 8px; left: 8px; font-size: 8px; font-weight: 800; letter-spacing: 1px; color: #050D1A; background: #FACC15; padding: 2px 7px; border-radius: 3px; }
+.tv-voz-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; }
+.tv-voz-tema { display: flex; align-items: center; gap: 5px; font-size: 9.5px; letter-spacing: .8px; text-transform: uppercase; color: #F3E3A3; }
+.tv-voz-body h3 { font: 700 15px Manrope, sans-serif; margin: 0; color: #FFFFFF; line-height: 1.2; }
+.tv-voz-body p { margin: 0; font-size: 10.5px; color: #CBD5E1; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
@@ -783,6 +801,9 @@ h1, h2, h3, strong { color: var(--ink); }
   .tv-highlight { flex-direction: column; align-items: flex-start; gap: 10px; }
   .tv-highlight-stats { gap: 14px; flex-wrap: wrap; }
   .tv-cena-3, .tv-cena-4 { grid-template-columns: 1fr; }
+  .tv-voz-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .tv-voz-body h3 { font-size: 12px; }
+  .tv-voz-body p { display: none; }
   .tv-map-wrap .map-shell { grid-template-columns: 1fr; }
   .tv-map-wrap .map-canvas svg { max-height: 40vh; }
   .tv-scene-tag { margin-bottom: 8px; }
