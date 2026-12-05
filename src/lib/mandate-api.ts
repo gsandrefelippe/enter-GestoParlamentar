@@ -19,6 +19,39 @@ export async function enviarImagem(arquivo: File, prefixo: string) {
   return supabase.storage.from('mandato-imagens').getPublicUrl(caminho).data.publicUrl;
 }
 
+export async function estadoAcesso() {
+  try {
+    const resposta = await fetch(`${SUPABASE_URL}/functions/v1/mandato-equipe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      },
+      body: JSON.stringify({ action: 'estado' }),
+    });
+    const corpo = await resposta.json();
+    return { temMaster: Boolean(corpo.tem_master), bootstrap: Boolean(corpo.bootstrap_disponivel) };
+  } catch {
+    return { temMaster: true, bootstrap: false };
+  }
+}
+
+export async function ativarMestre(corpo: { nome: string; email: string; senha: string; codigo: string }) {
+  const resposta = await fetch(`${SUPABASE_URL}/functions/v1/mandato-equipe`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    body: JSON.stringify({ action: 'bootstrap', ...corpo }),
+  });
+  const resultado = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(typeof resultado.error === 'string' ? resultado.error : 'Não foi possível ativar o acesso.');
+  return resultado as { ok: boolean };
+}
+
 export async function chamarEquipe<T = Record<string, unknown>>(corpo: Record<string, unknown>): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

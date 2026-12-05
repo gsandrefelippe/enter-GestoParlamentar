@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, Film, HardHat, KeyRound, LockKeyhole, LogOut, ShieldCheck, Users, X } from 'lucide-react';
 import { formatarData, type Obra, type Recorte } from '@/lib/mandate';
-import { chamarEquipe } from '@/lib/mandate-api';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client';
+import { ativarMestre as ativarPrimeiroAcesso, chamarEquipe, estadoAcesso } from '@/lib/mandate-api';
 import { useMandateSession } from '@/hooks/useMandateSession';
 import WeeklyImport from '@/components/admin/WeeklyImport';
 import ClipsAdmin from '@/components/admin/ClipsAdmin';
@@ -11,20 +10,6 @@ import TeamAdmin from '@/components/admin/TeamAdmin';
 
 type Props = { recortes: Recorte[]; obras: Obra[]; ultimaAtualizacao: string | null; onSaved: () => void };
 type Aba = 'dados' | 'recortes' | 'obras' | 'equipe';
-
-async function estadoInicial() {
-  try {
-    const resposta = await fetch(`${SUPABASE_URL}/functions/v1/mandato-equipe`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
-      body: JSON.stringify({ action: 'estado' }),
-    });
-    const corpo = await resposta.json();
-    return { temMaster: Boolean(corpo.tem_master), bootstrap: Boolean(corpo.bootstrap_disponivel) };
-  } catch {
-    return { temMaster: true, bootstrap: false };
-  }
-}
 
 export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSaved }: Props) {
   const [aberto, setAberto] = useState(false);
@@ -41,7 +26,7 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSav
   useEffect(() => {
     if (!aberto || session) return;
     let ativo = true;
-    void estadoInicial().then(resultado => { if (ativo) setEstado(resultado); });
+    void estadoAcesso().then(resultado => { if (ativo) setEstado(resultado); });
     return () => { ativo = false; };
   }, [aberto, session]);
 
@@ -59,7 +44,7 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSav
     setOcupado(true);
     setMensagem('');
     try {
-      await chamarEquipe({ action: 'bootstrap', nome, email, senha, codigo });
+      await ativarPrimeiroAcesso({ nome, email, senha, codigo });
       await entrar(email, senha);
       setEstado({ temMaster: true, bootstrap: true });
       setCodigo('');

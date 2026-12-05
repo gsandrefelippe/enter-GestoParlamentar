@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleD
 import MandateAdmin from '@/components/MandateAdmin';
 import { useMandatoData } from '@/hooks/useMandatoData';
 import {
-  AREA_CORES, DEMO_ANTERIOR, DEMO_ATUAL, FASES, TITULOS_RECORTES,
+  AREA_CORES, DEMO_ANTERIOR, DEMO_ATUAL, FASES, REGIOES_DF, TITULOS_RECORTES,
   embedVideo, formatarData, formatarMoeda, formatarNumero, totalDestinacao, variacao,
   type Atualizacao, type Indicadores, type Recorte,
 } from '@/lib/mandate';
@@ -42,7 +42,7 @@ const Index = () => {
   const demonstrativo = rows.length === 0;
   const semanas = useMemo(() => [...new Set(base.map(item => item.semana))].sort().reverse(), [base]);
   const semana = semanas.includes(semanaEscolhida) ? semanaEscolhida : semanas[0];
-  const regioes = useMemo(() => [...new Set(base.map(item => item.regiao))].filter(item => item !== 'Todas').sort(), [base]);
+  const regioes = useMemo(() => [...new Set([...REGIOES_DF, ...base.map(item => item.regiao).filter(item => item !== 'Todas')])].sort((a, b) => a.localeCompare(b, 'pt-BR')), [base]);
 
   const buscar = (alvoSemana: string, alvoRegiao: string) => {
     const doPeriodo = base.filter(item => item.semana === alvoSemana);
