@@ -191,7 +191,7 @@ const Index = () => {
       <section className="panel map-panel">
         <PanelTitle eyebrow="RECURSOS NO TERRITÓRIO" title="Regiões Administrativas" icon={MapPinned} extra={<span className="period-tag">INTERATIVO</span>}/>
         <div className="panel-description">Selecione uma região administrativa para filtrar indicadores, gráficos e obras.</div>
-        <MapaDF obras={obras} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
+        <MapaDF obras={obras} regiao={regiao} rotacao={apresentacao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
       </section>
 
       <div className="section-label main-label"><div><span className="section-number">03</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
