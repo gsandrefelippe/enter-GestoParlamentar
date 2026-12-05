@@ -17,6 +17,12 @@ const KPIS = [
   { chave: 'emendas_destinadas', titulo: 'Emendas Destinadas', legenda: 'Investimento destinado', alvo: 'emendas', cor: 'green', icone: CircleDollarSign, moeda: true },
 ] as const;
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
+const TOOLTIP_ESTILO = {
+  cursor: { fill: 'rgba(255, 255, 255, .05)' },
+  contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF', padding: '10px 12px', boxShadow: '0 12px 30px rgba(0, 0, 0, .65)' },
+  itemStyle: { color: '#FFFFFF', fontSize: 12 },
+  labelStyle: { color: '#FFFFFF', fontSize: 12, fontWeight: 700, marginBottom: 4 },
+};
 
 function Crest() {
   return <div className="crest" aria-label="Símbolo institucional ilustrativo"><Landmark size={24}/><span>DF</span></div>;
@@ -166,7 +172,7 @@ const Index = () => {
               <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 11 }} dy={10}/>
               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 10 }} allowDecimals={false}/>
-              <Tooltip cursor={{ fill: 'rgba(255,255,255,.04)' }} contentStyle={{ background: '#0B1B33', border: '1px solid #29527F', borderRadius: 8, color: '#fff' }} formatter={valorBarra => [valorBarra, 'Projetos']}/>
+              <Tooltip {...TOOLTIP_ESTILO} formatter={valorBarra => [valorBarra, 'Projetos']}/>
               <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={32}>
                 {producao.map((_, indice) => <Cell key={indice} fill={indice % 2 ? 'url(#barGreen)' : 'url(#barGradient)'}/>)}
                 <LabelList dataKey="value" position="top" fill="#F8FAFC" fontSize={10}/>
@@ -185,7 +191,7 @@ const Index = () => {
               <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 11 }} dy={10}/>
               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 10 }}/>
-              <Tooltip contentStyle={{ background: '#0B1B33', border: '1px solid #29527F', borderRadius: 8, color: '#fff' }}/>
+              <Tooltip {...TOOLTIP_ESTILO}/>
               {Object.keys(SERIES).filter(nome => seriesAtivas.includes(nome)).map(nome => <Line key={nome} type="monotone" dataKey={nome} stroke={SERIES[nome]} strokeWidth={2.2} dot={{ r: 3, fill: SERIES[nome], strokeWidth: 0 }} activeDot={{ r: 5 }}>
                 <LabelList dataKey={nome} position="top" fill={SERIES[nome]} fontSize={9}/>
               </Line>)}
@@ -227,7 +233,7 @@ const Index = () => {
                   <Pie data={areas} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="89%" paddingAngle={3} stroke="none" onClick={entrada => setArea(area === entrada.name ? null : String(entrada.name))}>
                     {areas.map(item => <Cell key={item.name} fill={item.color} opacity={area && area !== item.name ? .35 : 1} style={{ cursor: 'pointer' }}/>)}
                   </Pie>
-                  <Tooltip contentStyle={{ background: '#0B1B33', border: '1px solid #29527F', borderRadius: 8, color: '#fff' }} formatter={valor => [`R$ ${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`, 'Destinado']}/>
+                  <Tooltip {...TOOLTIP_ESTILO} formatter={valor => [`R$ ${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`, 'Destinado']}/>
                 </PieChart>
               </ResponsiveContainer>
               <div className="donut-center"><span>TOTAL DESTINADO</span><strong>{formatarMoeda(total)}</strong><small>RECURSOS</small></div>

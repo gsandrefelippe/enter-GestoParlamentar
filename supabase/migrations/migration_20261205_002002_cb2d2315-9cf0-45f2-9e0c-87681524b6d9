@@ -1,0 +1,33 @@
+ALTER TABLE public.emendas_destinadas ADD COLUMN IF NOT EXISTS responsavel text;
+ALTER TABLE public.emendas_destinadas ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'em_execucao';
+CREATE TABLE public.versoes_painel (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ano integer NOT NULL CHECK (ano BETWEEN 2000 AND 2100),
+  semana integer NOT NULL CHECK (semana BETWEEN 1 AND 53),
+  rotulo text NOT NULL,
+  origem text NOT NULL DEFAULT 'Manual',
+  resumo jsonb NOT NULL DEFAULT '{}'::jsonb,
+  conteudo jsonb NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid,
+  CONSTRAINT versoes_painel_ano_semana_key UNIQUE (ano, semana)
+);
+CREATE INDEX versoes_painel_ano_idx ON public.versoes_painel (ano, semana);
+CREATE TABLE public.painel_publicacao (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  versao_ativa_id uuid REFERENCES public.versoes_painel(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.painel_publicacao (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+CREATE OR REPLACE FUNCTION public.bloquear_alteracao_versao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Versões semanais são imutáveis. Registre uma nova semana em vez de alterar o histórico.'; END; $$;
+CREATE TRIGGER versoes_painel_imutavel BEFORE UPDATE OR DELETE ON public.versoes_painel FOR EACH ROW EXECUTE FUNCTION public.bloquear_alteracao_versao();
+ALTER TABLE public.versoes_painel ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.painel_publicacao ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "leitura publica versoes" ON public.versoes_painel FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "master cria versoes" ON public.versoes_painel FOR INSERT TO authenticated WITH CHECK (public.eh_master_mandato());
+CREATE POLICY "leitura publica publicacao" ON public.painel_publicacao FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "master publica versao" ON public.painel_publicacao FOR UPDATE TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+REVOKE ALL ON public.versoes_painel, public.painel_publicacao FROM anon, authenticated;
+GRANT SELECT ON public.versoes_painel, public.painel_publicacao TO anon, authenticated;
+GRANT INSERT ON public.versoes_painel TO authenticated;
+GRANT UPDATE ON public.painel_publicacao TO authenticated;

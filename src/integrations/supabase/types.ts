@@ -3307,6 +3307,8 @@ export type Database = {
           id: string
           localidade: string | null
           regiao: string | null
+          responsavel: string | null
+          status: string
           titulo: string
           valor: number | null
         }
@@ -3316,6 +3318,8 @@ export type Database = {
           id?: string
           localidade?: string | null
           regiao?: string | null
+          responsavel?: string | null
+          status?: string
           titulo: string
           valor?: number | null
         }
@@ -3325,6 +3329,8 @@ export type Database = {
           id?: string
           localidade?: string | null
           regiao?: string | null
+          responsavel?: string | null
+          status?: string
           titulo?: string
           valor?: number | null
         }
@@ -3400,6 +3406,32 @@ export type Database = {
             columns: ["emenda_id"]
             isOneToOne: false
             referencedRelation: "emendas_destinadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      painel_publicacao: {
+        Row: {
+          atualizado_em: string
+          id: boolean
+          versao_ativa_id: string | null
+        }
+        Insert: {
+          atualizado_em?: string
+          id?: boolean
+          versao_ativa_id?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          id?: boolean
+          versao_ativa_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "painel_publicacao_versao_ativa_id_fkey"
+            columns: ["versao_ativa_id"]
+            isOneToOne: false
+            referencedRelation: "versoes_painel"
             referencedColumns: ["id"]
           },
         ]
@@ -3482,6 +3514,42 @@ export type Database = {
           thumbnail_url?: string | null
           titulo?: string
           video_url?: string | null
+        }
+        Relationships: []
+      }
+      versoes_painel: {
+        Row: {
+          ano: number
+          conteudo: Json
+          criado_em: string
+          criado_por: string | null
+          id: string
+          origem: string
+          resumo: Json
+          rotulo: string
+          semana: number
+        }
+        Insert: {
+          ano: number
+          conteudo: Json
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          origem?: string
+          resumo?: Json
+          rotulo: string
+          semana: number
+        }
+        Update: {
+          ano?: number
+          conteudo?: Json
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          origem?: string
+          resumo?: Json
+          rotulo?: string
+          semana?: number
         }
         Relationships: []
       }
