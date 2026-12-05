@@ -102,7 +102,7 @@ const Index = () => {
         <div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div>
         <div className="header-actions">
           <div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div>
-          <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} onSaved={() => void recarregar()}/>
+          <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()}/>
         </div>
       </div>
     </header>

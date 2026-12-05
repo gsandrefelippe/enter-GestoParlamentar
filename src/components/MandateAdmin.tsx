@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BrainCircuit, CalendarClock, Film, HardHat, History, KeyRound, LockKeyhole, LogOut, ShieldCheck, Users, X } from 'lucide-react';
-import { formatarData, type Obra, type Recorte } from '@/lib/mandate';
+import { createPortal } from 'react-dom';
+import { BrainCircuit, CalendarClock, Film, HardHat, History, KeyRound, LogIn, LogOut, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import { formatarData, type Atualizacao, type Obra, type Recorte } from '@/lib/mandate';
 import { ativarMestre as ativarPrimeiroAcesso, chamarEquipe, estadoAcesso } from '@/lib/mandate-api';
 import { supabase } from '@/integrations/supabase/client';
 import { useMandateSession } from '@/hooks/useMandateSession';
@@ -9,12 +10,21 @@ import ClipsAdmin from '@/components/admin/ClipsAdmin';
 import WorksAdmin from '@/components/admin/WorksAdmin';
 import TeamAdmin from '@/components/admin/TeamAdmin';
 import RelatoriosIA from '@/components/admin/RelatoriosIA';
+import PainelSomenteLeitura from '@/components/admin/PainelSomenteLeitura';
 import VersoesAdmin from '@/components/admin/VersoesAdmin';
 
-type Props = { recortes: Recorte[]; obras: Obra[]; ultimaAtualizacao: string | null; versaoAtiva?: { id: string; ano: number; semana: number; rotulo: string; criado_em: string } | null; onSaved: () => void };
+type Props = {
+  recortes: Recorte[];
+  obras: Obra[];
+  ultimaAtualizacao: string | null;
+  versaoAtiva?: { id: string; ano: number; semana: number; rotulo: string; criado_em: string } | null;
+  registro?: Atualizacao | null;
+  demonstrativo?: boolean;
+  onSaved: () => void;
+};
 type Aba = 'dados' | 'recortes' | 'obras' | 'relatorios' | 'versoes' | 'equipe';
 
-export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, onSaved }: Props) {
+export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved }: Props) {
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<Aba>('dados');
   const [estado, setEstado] = useState<{ temMaster: boolean; bootstrap: boolean } | null>(null);
@@ -64,6 +74,18 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
     return () => { ativo = false; };
   }, [aberto, session]);
 
+  useEffect(() => {
+    if (!aberto) return;
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const aoTeclar = (evento: KeyboardEvent) => { if (evento.key === 'Escape') setAberto(false); };
+    window.addEventListener('keydown', aoTeclar);
+    return () => {
+      document.body.style.overflow = anterior;
+      window.removeEventListener('keydown', aoTeclar);
+    };
+  }, [aberto]);
+
   async function autenticar(evento: React.FormEvent) {
     evento.preventDefault();
     setOcupado(true);
@@ -89,15 +111,15 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
 
   const mostrarSetup = !session && estado && !estado.temMaster;
 
-  return <>
-    <button className="admin-button" onClick={() => setAberto(true)}><LockKeyhole size={14}/> Atualizar Dados <span>(Admin)</span></button>
-    {aberto && <div className="modal-backdrop" onClick={() => setAberto(false)}>
+  const rotuloPerfil = !acesso ? 'sem autorização' : acesso.perfil === 'master' ? 'Administrador Mestre' : acesso.perfil === 'editor' ? 'Editor' : 'Membro · Visualizador';
+
+  const janela = aberto ? createPortal(<div className="admin-overlay" onClick={() => setAberto(false)}>
       <div className={`admin-shell ${session ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="admin-title" onClick={evento => evento.stopPropagation()}>
         <button className="close-modal" aria-label="Fechar" onClick={() => setAberto(false)}><X size={20}/></button>
         <div className="admin-shell-head">
           <span className="eyebrow">ÁREA RESTRITA</span>
-          <h2 id="admin-title">{session ? 'Atualizar dados' : 'Acesso da equipe'}</h2>
-          {session ? <p className="admin-user">{acesso?.nome ?? session.user.email} · <strong>{acesso ? (acesso.perfil === 'master' ? 'Administrador Mestre' : acesso.perfil === 'editor' ? 'Editor' : 'Visualizador') : 'sem autorização'}</strong></p> : <p className="admin-user">Entre com a conta criada pelo Administrador Mestre.</p>}
+          <h2 id="admin-title">{!session ? 'Acesso da equipe' : acesso?.perfil === 'visualizador' ? 'Painel do mandato' : 'Atualizar dados'}</h2>
+          {session ? <p className="admin-user">{acesso?.nome ?? session.user.email} · <strong>{rotuloPerfil}</strong></p> : <p className="admin-user">Entre com a conta criada pelo Administrador Mestre.</p>}
         </div>
 
         {!session && !estado && <p className="admin-empty">Verificando acesso…</p>}
@@ -129,9 +151,7 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
         </div>}
 
         {session && !carregando && acesso && acesso.ativo && <>
-          {acesso.perfil === 'visualizador' ? <div className="admin-tab">
-            <div className="admin-warn-box"><p><strong>Perfil Visualizador.</strong> Sua conta consulta os dados do painel, sem permissão para alterar planilhas, vídeos ou fotos.</p></div>
-          </div> : <>
+          {acesso.perfil === 'visualizador' ? <PainelSomenteLeitura registro={registro} demonstrativo={demonstrativo} versaoAtiva={versaoAtiva ? { rotulo: versaoAtiva.rotulo, criado_em: versaoAtiva.criado_em } : null} obras={obrasAdmin} recortes={recortesAdmin}/> : <>
             <nav className="admin-tabs">
               <button className={aba === 'dados' ? 'active' : ''} onClick={() => setAba('dados')}><CalendarClock size={14}/> Atualização semanal</button>
               <button className={aba === 'recortes' ? 'active' : ''} onClick={() => setAba('recortes')}><Film size={14}/> Recortes</button>
@@ -150,7 +170,7 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
             </div>
           </>}
           <div className="admin-shell-foot">
-            <span><ShieldCheck size={13}/> {acesso.perfil === 'master' ? 'Administrador Mestre' : 'Editor'} · {formatarData(new Date().toISOString())}</span>
+            <span><ShieldCheck size={13}/> {rotuloPerfil} · {formatarData(new Date().toISOString())}</span>
             <button className="ghost-button" onClick={() => void sair()}><LogOut size={14}/> Sair</button>
           </div>
         </>}
@@ -162,6 +182,12 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
 
         {session && erro && <div className="admin-error" role="alert">{erro}</div>}
       </div>
-    </div>}
+    </div>, document.body) : null;
+
+  return <>
+    <button className="admin-button" onClick={() => setAberto(true)}>
+      {session ? <UserRound size={14}/> : <LogIn size={14}/>} {session ? 'Minha conta' : 'Entrar'}
+    </button>
+    {janela}
   </>;
 }
