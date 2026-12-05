@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { BarChart3, MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { formatarMoeda, formatarNumero, rotuloStatus, type Obra } from '@/lib/mandate';
 import { DF_CONTORNO, DF_REGIOES, DF_RODOVIAS, DF_VIEWBOX } from '@/lib/df-geo';
 
-type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean };
+type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean; exemplo?: boolean };
 type Camada = 'valor' | 'obras' | 'entregas';
 
 const PRIORITARIAS = ['Vicente Pires', 'Taguatinga', 'Águas Claras', 'Ceilândia', 'Samambaia', 'Santa Maria', 'Planaltina', 'Sobradinho', 'Guará', 'Recanto das Emas', 'Núcleo Bandeirante', 'Riacho Fundo'];
@@ -43,7 +43,7 @@ function legenda(camada: Camada) {
   return ['Não informado', '1 entrega', '2 entregas', '3 ou mais'];
 }
 
-export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, tv = false }: Props) {
+export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, tv = false, exemplo = false }: Props) {
   const [dica, setDica] = useState<{ nome: string; x: number; y: number } | null>(null);
   const [camada, setCamada] = useState<Camada>('valor');
   const [zoom, setZoom] = useState(1);
@@ -67,6 +67,12 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
     });
     return mapa;
   }, [obras]);
+
+  const topRegioes = useMemo(() => [...resumos.entries()]
+    .filter(([, resumo]) => resumo.valor > 0)
+    .sort((a, b) => b[1].valor - a[1].valor)
+    .slice(0, 5), [resumos]);
+  const maiorInvestimento = topRegioes[0]?.[1].valor ?? 0;
 
   useEffect(() => {
     if (!rotacao) { setDestaque(null); return; }
@@ -239,6 +245,41 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
         <div className="map-selected-grid">
           <div><span>EMENDAS DESTINADAS</span><strong>{formatarMoeda(totalDF)}</strong></div>
           <div><span>ENTREGUES</span><strong>{formatarNumero(entreguesDF)}</strong></div>
+        </div>
+      </div>}
+
+      {tv && <div className="map-tv-painel">
+        <div className="map-tv-painel-head">
+          <span><BarChart3 size={13}/> Top 5 regiões · investimento no DF</span>
+          {exemplo && <b>EXEMPLO</b>}
+        </div>
+        <div className="map-tv-bars">
+          {topRegioes.length === 0
+            ? <p className="map-empty">Sem investimento registrado nesta semana.</p>
+            : topRegioes.map(([nome, resumo], indice) => <div className="map-tv-bar-row" key={nome}>
+              <div className="map-tv-bar-top">
+                <span>{nome}</span>
+                <strong>{formatarMoeda(resumo.valor)}</strong>
+              </div>
+              <div className="map-tv-bar-track">
+                <i style={{
+                  width: `${Math.max(5, Math.round((resumo.valor / maiorInvestimento) * 100))}%`,
+                  animationDelay: `${indice * 90}ms`,
+                }}/>
+              </div>
+            </div>)}
+        </div>
+        <div className="map-tv-taxa" key={selecionado ?? 'todo-df'}>
+          <div className="map-tv-ring" style={{ background: `conic-gradient(from -90deg, #10B981 0%, #D4AF37 ${percentual}%, rgba(148, 163, 184, .16) ${percentual}% 100%)` }}>
+            <div className="map-tv-ring-centro"><strong>{percentual}%</strong></div>
+          </div>
+          <div className="map-tv-taxa-texto">
+            <span>Taxa de execução</span>
+            <strong>{selecionado ?? 'Todo o Distrito Federal'}</strong>
+            <small>{dadosSelecionados && dadosSelecionados.obras > 0
+              ? `${formatarNumero(dadosSelecionados.entregues)} de ${formatarNumero(dadosSelecionados.obras)} obras entregues`
+              : 'Sem obras registradas'}</small>
+          </div>
         </div>
       </div>}
 

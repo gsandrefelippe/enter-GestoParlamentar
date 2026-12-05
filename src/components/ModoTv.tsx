@@ -14,7 +14,7 @@ import {
 } from '@/lib/mandate';
 
 const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas', 'Voz do mandato'];
-const DURACOES = [15, 45, 15, 15, 30];
+const DURACOES = [15, 45, 15, 20, 30];
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
 const TOOLTIP = {
   contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF' },
@@ -65,6 +65,33 @@ function chaveStatusObra(obra: Obra): ChaveStatus {
 function percentualFatia(valor: number, total: number) {
   return total > 0 ? Math.round((valor / total) * 100) : 0;
 }
+
+const DEMO_MAPA_BASE = [
+  { regiao: 'Ceilândia', valor: 4200000, obras: 6, entregues: 2 },
+  { regiao: 'Taguatinga', valor: 3100000, obras: 3, entregues: 1 },
+  { regiao: 'Vicente Pires', valor: 2600000, obras: 3, entregues: 1 },
+  { regiao: 'Samambaia', valor: 2400000, obras: 3, entregues: 2 },
+  { regiao: 'Águas Claras', valor: 1900000, obras: 2, entregues: 1 },
+  { regiao: 'Santa Maria', valor: 1500000, obras: 2, entregues: 1 },
+  { regiao: 'Planaltina', valor: 1200000, obras: 1, entregues: 0 },
+  { regiao: 'Guará', valor: 750000, obras: 1, entregues: 1 },
+  { regiao: 'Recanto das Emas', valor: 750000, obras: 1, entregues: 0 },
+];
+
+const DEMO_MAPA_TITULOS = ['Ampliação da UBS', 'Revitalização de via urbana', 'Reforma de escola pública', 'Construção de praça pública'];
+const DEMO_MAPA_AREAS = ['Saúde', 'Infraestrutura', 'Educação', 'Infraestrutura'];
+
+const DEMO_MAPA_OBRAS: Obra[] = DEMO_MAPA_BASE.flatMap(({ regiao, valor, obras, entregues }) =>
+  Array.from({ length: obras }, (_, indice) => ({
+    id: `demo-mapa-${regiao}-${indice}`,
+    titulo: `${DEMO_MAPA_TITULOS[indice % DEMO_MAPA_TITULOS.length]} · ${regiao}`,
+    area: DEMO_MAPA_AREAS[indice % DEMO_MAPA_AREAS.length],
+    localidade: null,
+    regiao,
+    valor: Math.round(valor / obras),
+    status: indice < entregues ? 'concluida' : 'em_execucao',
+    etapas: [],
+  } as Obra)));
 
 type Props = {
   aoFechar: () => void;
@@ -182,6 +209,9 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
   const progresso = estado.cena === 4 ? progressoVoz : Math.min(100, ((estado.segundos + 1) / DURACOES[estado.cena]) * 100);
   const encerrarVoz = useCallback(() => setEstado({ cena: 0, segundos: 0 }), []);
+
+  const mapaExemplo = obras.length === 0 && demonstrativo;
+  const obrasMapa = mapaExemplo ? DEMO_MAPA_OBRAS : obras;
 
   const graficos = useMemo(() => {
     const usarExemplo = obras.length === 0 && demonstrativo;
@@ -307,7 +337,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
       {estado.cena === 1 && <section className="tv-scene tv-cena tv-cena-2" key="cena-2">
         <div className="tv-map-wrap">
-          <MapaDF obras={obras} regiao="all" onSelecionar={() => undefined} tv rotacao/>
+          <MapaDF obras={obrasMapa} regiao="all" onSelecionar={() => undefined} tv rotacao exemplo={mapaExemplo}/>
         </div>
       </section>}
 
