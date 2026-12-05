@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BrainCircuit, CalendarClock, Film, HardHat, History, KeyRound, LogIn, LogOut, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import { BrainCircuit, CalendarClock, Church, Film, HardHat, History, KeyRound, LogIn, LogOut, ShieldCheck, UserRound, Users, Vote, X } from 'lucide-react';
 import { formatarData, type Atualizacao, type Obra, type Recorte } from '@/lib/mandate';
 import { ativarMestre as ativarPrimeiroAcesso, chamarEquipe, estadoAcesso } from '@/lib/mandate-api';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +11,8 @@ import WorksAdmin from '@/components/admin/WorksAdmin';
 import TeamAdmin from '@/components/admin/TeamAdmin';
 import RelatoriosIA from '@/components/admin/RelatoriosIA';
 import PainelSomenteLeitura from '@/components/admin/PainelSomenteLeitura';
+import InteligenciaEleitoral from '@/components/admin/InteligenciaEleitoral';
+import BasesComunitarias from '@/components/admin/BasesComunitarias';
 import VersoesAdmin from '@/components/admin/VersoesAdmin';
 
 type Props = {
@@ -22,7 +24,7 @@ type Props = {
   demonstrativo?: boolean;
   onSaved: () => void;
 };
-type Aba = 'dados' | 'recortes' | 'obras' | 'relatorios' | 'versoes' | 'equipe';
+type Aba = 'dados' | 'recortes' | 'obras' | 'relatorios' | 'versoes' | 'eleitoral' | 'bases' | 'equipe';
 
 export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved }: Props) {
   const [aberto, setAberto] = useState(false);
@@ -158,6 +160,8 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
               <button className={aba === 'obras' ? 'active' : ''} onClick={() => setAba('obras')}><HardHat size={14}/> Obras e fotos</button>
               {acesso.perfil === 'master' && <button className={aba === 'relatorios' ? 'active' : ''} onClick={() => setAba('relatorios')}><BrainCircuit size={14}/> Relatórios com IA</button>}
               {acesso.perfil === 'master' && <button className={aba === 'versoes' ? 'active' : ''} onClick={() => setAba('versoes')}><History size={14}/> Atualização por IA & Linha do tempo</button>}
+              {acesso.perfil === 'master' && <button className={aba === 'eleitoral' ? 'active' : ''} onClick={() => setAba('eleitoral')}><Vote size={14}/> Inteligência eleitoral</button>}
+              {acesso.perfil === 'master' && <button className={aba === 'bases' ? 'active' : ''} onClick={() => setAba('bases')}><Church size={14}/> Bases comunitárias</button>}
               {acesso.perfil === 'master' && <button className={aba === 'equipe' ? 'active' : ''} onClick={() => setAba('equipe')}><Users size={14}/> Gestão de acessos e equipe</button>}
             </nav>
             <div className="admin-body">
@@ -166,6 +170,8 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
               {aba === 'obras' && <WorksAdmin obras={obrasAdmin} onSaved={atualizar}/>}
               {aba === 'relatorios' && acesso.perfil === 'master' && <RelatoriosIA obras={obrasAdmin}/>}
               {aba === 'versoes' && acesso.perfil === 'master' && <VersoesAdmin obras={obrasAdmin} recortes={recortesAdmin} onSaved={atualizar}/>}
+              {aba === 'eleitoral' && acesso.perfil === 'master' && <InteligenciaEleitoral obras={obrasAdmin}/>}
+              {aba === 'bases' && acesso.perfil === 'master' && <BasesComunitarias/>}
               {aba === 'equipe' && acesso.perfil === 'master' && <TeamAdmin/>}
             </div>
           </>}

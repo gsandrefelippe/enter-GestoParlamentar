@@ -1,0 +1,38 @@
+CREATE TABLE public.inteligencia_eleitoral_2026 (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  zona integer NOT NULL UNIQUE,
+  nome text NOT NULL,
+  votos integer NOT NULL,
+  regioes text[] NOT NULL DEFAULT '{}',
+  prioridade boolean NOT NULL DEFAULT false,
+  ordem integer NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.comparativo_eleitoral_2026 (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  referencia text NOT NULL,
+  candidato text NOT NULL,
+  votos integer NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.bases_comunitarias (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL,
+  tipo text NOT NULL DEFAULT 'igreja',
+  lideranca text,
+  contato text,
+  regiao text NOT NULL,
+  zona integer,
+  demanda text,
+  status text NOT NULL DEFAULT 'pendente',
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid
+);
+ALTER TABLE public.inteligencia_eleitoral_2026 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.comparativo_eleitoral_2026 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bases_comunitarias ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "master acessa inteligencia" ON public.inteligencia_eleitoral_2026 FOR ALL TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+CREATE POLICY "master acessa comparativo" ON public.comparativo_eleitoral_2026 FOR ALL TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+CREATE POLICY "master acessa bases" ON public.bases_comunitarias FOR ALL TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+REVOKE ALL ON public.inteligencia_eleitoral_2026, public.comparativo_eleitoral_2026, public.bases_comunitarias FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.inteligencia_eleitoral_2026, public.comparativo_eleitoral_2026, public.bases_comunitarias TO authenticated;

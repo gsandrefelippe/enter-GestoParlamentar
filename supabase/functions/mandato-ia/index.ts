@@ -122,6 +122,15 @@ Deno.serve(async (req) => {
       .filter(item => responsavel === 'Todos' || (item.responsavel ?? '') === responsavel)
       .filter(item => status === 'Todos' || (item.status ?? '') === status);
 
+    const [basesConsulta, zonasConsulta] = await Promise.all([
+      admin.from('bases_comunitarias').select('nome, tipo, lideranca, contato, regiao, zona, demanda, status').order('regiao', { ascending: true }),
+      admin.from('inteligencia_eleitoral_2026').select('zona, nome, votos, regioes, prioridade').order('votos', { ascending: false }),
+    ]);
+    type BaseComunitaria = { nome: string; tipo: string; lideranca: string | null; contato: string | null; regiao: string; zona: number | null; demanda: string | null; status: string };
+    type ZonaEleitoral = { zona: number; nome: string; votos: number; regioes: string[]; prioridade: boolean };
+    const bases = ((basesConsulta.data ?? []) as BaseComunitaria[]).filter(item => regiao === 'Todas' || item.regiao === regiao);
+    const zonas = ((zonasConsulta.data ?? []) as ZonaEleitoral[]).filter(item => regiao === 'Todas' || (item.regioes ?? []).includes(regiao));
+
     const dados = {
       periodo: { ano, semanaInicio: inicio, semanaFim: fim },
       regiaoFiltro: regiao,
@@ -133,10 +142,12 @@ Deno.serve(async (req) => {
       semanaFinal: ultimo ?? null,
       quadroSemanal: resumoSemanas,
       emendas: emendasFiltradas.slice(0, 80).map(item => ({ titulo: item.titulo, area: item.area, localidade: item.localidade, regiao: item.regiao, valor: item.valor, responsavel: item.responsavel, status: item.status, etapasComFoto: (item.etapas ?? []).filter(e => e.imagem_url).length })),
+      basesComunitarias: bases.slice(0, 60),
+      votacaoOficial: zonas.map(item => ({ zona: item.zona, nome: item.nome, votos: item.votos, prioridade: item.prioridade })),
     };
 
-    if (!resumoSemanas.length && !emendasFiltradas.length) {
-      return json({ error: 'Não há dados para os filtros selecionados. Registre uma semana ou ajuste o período.' }, 422);
+    if (!resumoSemanas.length && !emendasFiltradas.length && !bases.length) {
+      return json({ error: 'Não há dados para os filtros selecionados. Registre uma semana, cadastre bases comunitárias ou ajuste o período.' }, 422);
     }
 
     const sistema = 'Você é assessor parlamentar sênior e redige relatórios executivos em português do Brasil para o gabinete do Deputado Daniel de Castro (PP), no Distrito Federal. Use somente os dados fornecidos; nunca invente números, obras, datas, nomes ou regiões. Quando um dado estiver ausente, diga que não foi registrado. Seja objetivo, institucional e verificável.';
@@ -146,12 +157,16 @@ Estrutura obrigatória, em Markdown com títulos:
 1. Resumo executivo (3 a 5 parágrafos curtos)
 2. Indicadores de impacto (lista com os números do período e a evolução entre a primeira e a última semana)
 3. Entregas e destinação por região (use apenas as emendas e obras informadas)
-4. Recomendações estratégicas (3 a 5 itens priorizados)
+4. Bases comunitárias e articulação territorial (igrejas, associações, lideranças e demandas registradas para o recorte; cite nominalmente apenas o que estiver nos dados)
+5. Votação oficial e cobertura (use apenas a votação informada para as zonas do recorte, comparando com o volume de emendas quando houver)
+6. Recomendações estratégicas (3 a 5 itens priorizados)
 
 Regras:
 - Valores monetários em reais, com separador brasileiro.
 - Cite a semana e o ano de referência quando falar de evolução.
 - Não crie percentuais sem base nos números fornecidos.
+- Não invente nomes de igrejas, lideranças, pastores ou demandas: use somente os registros fornecidos.
+- Se não houver bases comunitárias ou votação para o recorte, diga expressamente que não há registro.
 - Não use emojis.
 - Termine com uma linha "Fonte: dados registrados no Painel do Mandato."
 

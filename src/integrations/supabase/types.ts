@@ -3300,6 +3300,72 @@ export type Database = {
         }
         Relationships: []
       }
+      bases_comunitarias: {
+        Row: {
+          contato: string | null
+          criado_em: string
+          criado_por: string | null
+          demanda: string | null
+          id: string
+          lideranca: string | null
+          nome: string
+          regiao: string
+          status: string
+          tipo: string
+          zona: number | null
+        }
+        Insert: {
+          contato?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          demanda?: string | null
+          id?: string
+          lideranca?: string | null
+          nome: string
+          regiao: string
+          status?: string
+          tipo?: string
+          zona?: number | null
+        }
+        Update: {
+          contato?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          demanda?: string | null
+          id?: string
+          lideranca?: string | null
+          nome?: string
+          regiao?: string
+          status?: string
+          tipo?: string
+          zona?: number | null
+        }
+        Relationships: []
+      }
+      comparativo_eleitoral_2026: {
+        Row: {
+          candidato: string
+          criado_em: string
+          id: string
+          referencia: string
+          votos: number
+        }
+        Insert: {
+          candidato: string
+          criado_em?: string
+          id?: string
+          referencia: string
+          votos: number
+        }
+        Update: {
+          candidato?: string
+          criado_em?: string
+          id?: string
+          referencia?: string
+          votos?: number
+        }
+        Relationships: []
+      }
       emendas_destinadas: {
         Row: {
           area: string
@@ -3348,6 +3414,39 @@ export type Database = {
         Update: {
           id?: number
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      inteligencia_eleitoral_2026: {
+        Row: {
+          criado_em: string
+          id: string
+          nome: string
+          ordem: number
+          prioridade: boolean
+          regioes: string[]
+          votos: number
+          zona: number
+        }
+        Insert: {
+          criado_em?: string
+          id?: string
+          nome: string
+          ordem: number
+          prioridade?: boolean
+          regioes?: string[]
+          votos: number
+          zona: number
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          prioridade?: boolean
+          regioes?: string[]
+          votos?: number
+          zona?: number
         }
         Relationships: []
       }

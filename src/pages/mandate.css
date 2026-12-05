@@ -405,6 +405,106 @@ h1, h2, h3, strong { color: var(--ink); }
 .ro-foot { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted); margin-top: 12px; }
 .ro-foot svg { color: var(--emerald); }
 
+
+/* ---------- mapa do DF ---------- */
+.map-panel { margin-bottom: 4px; }
+.map-shell { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr); gap: 18px; margin-top: 14px; align-items: start; }
+.map-canvas { position: relative; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: radial-gradient(circle at 50% 40%, rgba(56, 189, 248, .07), transparent 72%); }
+.map-canvas svg { width: 100%; height: auto; display: block; }
+.map-cell { cursor: pointer; outline: none; }
+.map-rect { stroke: rgba(148, 163, 184, .2); stroke-width: 1; transition: stroke .15s, filter .15s; }
+.map-cell:hover .map-rect, .map-cell:focus-visible .map-rect { stroke: var(--gold); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(212, 175, 55, .5)); }
+.map-rect.active { stroke: var(--gold); stroke-width: 2.5; }
+.map-label, .map-value, .map-badge { pointer-events: none; paint-order: stroke; stroke: rgba(4, 18, 31, .6); stroke-width: 2.2px; stroke-linejoin: round; }
+.map-label { fill: #FFFFFF; font-size: 8.2px; font-weight: 700; }
+.map-value { fill: #FFFFFF; font-size: 7.3px; opacity: .94; }
+.map-badge { fill: #FFFFFF; font-size: 7px; font-weight: 800; stroke-width: 2.6px; }
+.map-tooltip { position: absolute; z-index: 5; pointer-events: none; background: #050D1A; border: 1px solid #D4AF37; border-radius: 6px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #FFFFFF; box-shadow: 0 10px 24px rgba(0, 0, 0, .55); max-width: 210px; }
+.map-tooltip strong { color: #FFFFFF; font-size: 11px; }
+.map-tooltip span { color: #E2E8F0; }
+.map-side { display: flex; flex-direction: column; gap: 12px; }
+.map-legend { display: grid; gap: 5px; }
+.map-legend-title { font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.map-legend-bar { display: block; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #0E74A3, #10B981); }
+.map-legend-scale { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
+.map-selected { border: 1px solid rgba(212, 175, 55, .38); background: rgba(11, 30, 59, .6); border-radius: 8px; padding: 13px; display: grid; gap: 8px; }
+.map-selected.empty { border-color: var(--line); }
+.map-selected h4 { font: 700 16px Manrope, sans-serif; margin: 0; color: #FFFFFF; }
+.map-selected p { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.6; }
+.map-selected-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.map-selected-grid > div { background: rgba(5, 13, 26, .55); border: 1px solid var(--line); border-radius: 5px; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+.map-selected-grid span { font-size: 8px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.map-selected-grid strong { font: 700 13px Manrope, sans-serif; color: #FFFFFF; }
+.map-clear { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(212, 175, 55, .5); background: rgba(212, 175, 55, .12); color: #F3E3A3; border-radius: 5px; padding: 8px 10px; font-size: 10px; font-weight: 600; }
+.map-clear:hover { background: rgba(212, 175, 55, .2); }
+.map-note { display: flex; align-items: flex-start; gap: 5px; font-size: 9px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+.map-note svg { flex-shrink: 0; margin-top: 2px; color: var(--gold); }
+
+/* ---------- modo apresentacao ---------- */
+.present-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(56, 189, 248, .4); background: rgba(56, 189, 248, .1); color: #FFFFFF; padding: 9px 11px; border-radius: 6px; font-size: 10px; font-weight: 600; }
+.present-btn:hover { border-color: #38BDF8; }
+.mandate-app.presenting .admin-button,
+.mandate-app.presenting .present-btn,
+.mandate-app.presenting .notice,
+.mandate-app.presenting .panel-error,
+.mandate-app.presenting .small-muted,
+.mandate-app.presenting .footer,
+.mandate-app.presenting .header-mark,
+.mandate-app.presenting .intro p,
+.mandate-app.presenting .status { display: none !important; }
+.mandate-app.presenting { background: #040B16; }
+.mandate-app.presenting .dashboard { max-width: 1900px; padding-top: 24px; }
+.mandate-app.presenting .intro h1 { font-size: 40px; }
+.mandate-app.presenting .intro { margin-bottom: 14px; }
+.mandate-app.presenting .kpi > strong { font-size: 34px; }
+.mandate-app.presenting .kpi-grid { gap: 18px; }
+.mandate-app.presenting .panel { background: rgba(14, 31, 58, .95); }
+.presentation-exit { position: fixed; bottom: 18px; right: 18px; z-index: 9000; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(212, 175, 55, .6); background: rgba(5, 13, 26, .92); color: #F3E3A3; padding: 9px 13px; border-radius: 20px; font-size: 10px; font-weight: 700; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+
+/* ---------- inteligencia eleitoral ---------- */
+.electoral-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 12px 0; }
+.electoral-summary > div { border: 1px solid var(--line); background: rgba(11, 30, 59, .55); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.electoral-summary span { font-size: 8px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.electoral-summary strong { font: 700 16px Manrope, sans-serif; color: #FFFFFF; }
+.electoral-chart { margin-top: 12px; padding: 16px; }
+.electoral-chart-box { height: 300px; margin-top: 10px; }
+.electoral-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 9px; color: var(--muted); }
+.electoral-legend span { display: flex; align-items: center; gap: 5px; }
+.electoral-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.alert-box { border: 1px solid rgba(245, 158, 11, .4); background: rgba(245, 158, 11, .08); border-radius: 7px; padding: 11px 13px; margin: 12px 0; }
+.alert-head { display: flex; align-items: center; gap: 6px; color: #FCD34D; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
+.alert-box p { margin: 0 0 4px; font-size: 10.5px; color: var(--ice); line-height: 1.55; }
+.alert-box strong { color: #FFFFFF; }
+.electoral-table { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 12px; }
+.electoral-head, .electoral-row { display: grid; grid-template-columns: 2.4fr .7fr .9fr .6fr 1fr; gap: 8px; padding: 9px 11px; align-items: center; }
+.electoral-head { background: rgba(11, 30, 59, .75); font-size: 8px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 700; }
+.electoral-row { border-top: 1px solid var(--line); font-size: 10px; color: var(--ice); }
+.electoral-zone strong { display: block; font-size: 10.5px; color: #FFFFFF; }
+.badge-priority { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; font-size: 7px; font-weight: 800; letter-spacing: .5px; color: #FCD34D; border: 1px solid rgba(245, 158, 11, .45); border-radius: 3px; padding: 2px 5px; }
+.status-pill.warn { background: rgba(245, 158, 11, .14); color: #FCD34D; border-color: rgba(245, 158, 11, .4); }
+.axis-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.axis-card { border: 1px solid var(--line); background: rgba(11, 30, 59, .55); border-radius: 7px; padding: 12px; display: grid; gap: 5px; }
+.axis-card span { font-size: 10px; color: var(--ice); }
+.axis-card strong { font: 800 21px Manrope, sans-serif; color: #FFFFFF; }
+.axis-card small { font-size: 9px; color: var(--muted); }
+.axis-bar { height: 6px; border-radius: 3px; background: rgba(148, 163, 184, .16); overflow: hidden; }
+.axis-bar i { display: block; height: 100%; border-radius: 3px; }
+
+/* ---------- bases comunitarias ---------- */
+.bases-filters { display: grid; grid-template-columns: 1fr 1fr 1.4fr auto; gap: 9px; align-items: end; margin-bottom: 12px; }
+.bases-filters label { display: grid; gap: 5px; font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+.bases-filters select, .bases-filters input { background: #071427; border: 1px solid rgba(56, 189, 248, .26); border-radius: 5px; color: #FFFFFF; padding: 9px; font-size: 11px; outline: none; }
+.bases-count { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; color: var(--muted); padding-bottom: 9px; white-space: nowrap; }
+.bases-list { display: grid; gap: 9px; }
+.base-card { border: 1px solid var(--line); border-radius: 7px; background: rgba(11, 30, 59, .5); padding: 11px 12px; display: grid; gap: 8px; }
+.base-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.base-head strong { display: block; font-size: 12px; color: #FFFFFF; }
+.base-head small { font-size: 9px; color: var(--muted); }
+.base-info { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 9.5px; color: var(--ice); }
+.base-info b { color: var(--muted); font-weight: 600; }
+.base-actions { display: flex; justify-content: flex-end; align-items: center; gap: 7px; }
+.base-actions select { background: #071427; border: 1px solid var(--line); color: #FFFFFF; border-radius: 4px; padding: 5px 8px; font-size: 9px; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .dashboard { padding-left: 25px; padding-right: 25px; }
@@ -461,6 +561,17 @@ h1, h2, h3, strong { color: var(--ink); }
   .admin-overlay .admin-shell { margin: 8px auto; max-height: none; }
   .ro-kpis { grid-template-columns: 1fr 1fr; }
   .ro-columns { grid-template-columns: 1fr; }
+  .map-shell { grid-template-columns: 1fr; }
+  .electoral-summary { grid-template-columns: 1fr 1fr; }
+  .electoral-head { display: none; }
+  .electoral-row { grid-template-columns: 1fr 1fr; }
+  .axis-compare { grid-template-columns: 1fr; }
+  .bases-filters { grid-template-columns: 1fr; }
+  .base-info { grid-template-columns: 1fr; }
+  .present-btn span { display: none; }
+  .present-btn { font-size: 0; padding: 9px; }
+  .present-btn svg { width: 16px; height: 16px; }
+  .mandate-app.presenting .intro h1 { font-size: 27px; }
   .admin-row { flex-direction: column; }
   .phase-image { height: 96px; }
 }

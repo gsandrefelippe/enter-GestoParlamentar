@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPin, Mic2, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPinned, MapPin, Mic2, MonitorPlay, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
 import MandateAdmin from '@/components/MandateAdmin';
+import MapaDF from '@/components/MapaDF';
 import { useMandatoData } from '@/hooks/useMandatoData';
 import {
   AREA_CORES, DEMO_ANTERIOR, DEMO_ATUAL, FASES, REGIOES_DF, TITULOS_RECORTES,
@@ -43,6 +44,7 @@ const Index = () => {
   const [area, setArea] = useState<string | null>(null);
   const [obraId, setObraId] = useState('');
   const [video, setVideo] = useState<Recorte | null>(null);
+  const [apresentacao, setApresentacao] = useState(false);
 
   const base = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
   const demonstrativo = !versaoAtiva && rows.length === 0;
@@ -82,13 +84,35 @@ const Index = () => {
     ? recortes
     : TITULOS_RECORTES.map((titulo, i) => ({ id: `exemplo-${i}`, titulo, resumo: null, video_url: null, thumbnail_url: null, criado_em: '' }));
 
+  function sairApresentacao() {
+    setApresentacao(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }
+
+  function entrarApresentacao() {
+    setApresentacao(true);
+    if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  useEffect(() => {
+    if (!apresentacao) return;
+    const aoTeclar = (evento: KeyboardEvent) => { if (evento.key === 'Escape') sairApresentacao(); };
+    const aoMudarTela = () => { if (!document.fullscreenElement) setApresentacao(false); };
+    window.addEventListener('keydown', aoTeclar);
+    document.addEventListener('fullscreenchange', aoMudarTela);
+    return () => {
+      window.removeEventListener('keydown', aoTeclar);
+      document.removeEventListener('fullscreenchange', aoMudarTela);
+    };
+  }, [apresentacao]);
+
   const alternarSerie = (nome: string) => setSeriesAtivas(prev => (prev.includes(nome) ? prev.filter(item => item !== nome) : [...prev, nome]));
   const selecionarIndicador = (indice: number) => {
     setSelecionado(selecionado === indice ? null : indice);
     document.getElementById(KPIS[indice].alvo)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  return <div className="mandate-app">
+  return <div className={`mandate-app ${apresentacao ? 'presenting' : ''}`}>
     <div className="topline" />
     <header className="site-header">
       <div className="header-inner">
@@ -102,6 +126,7 @@ const Index = () => {
         <div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div>
         <div className="header-actions">
           <div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div>
+          <button className="present-btn" onClick={entrarApresentacao}><MonitorPlay size={14}/> <span>Modo Apresentação</span></button>
           <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()}/>
         </div>
       </div>
@@ -162,7 +187,14 @@ const Index = () => {
         })}
       </section>
 
-      <div className="section-label main-label"><div><span className="section-number">02</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
+      <div className="section-label main-label"><div><span className="section-number">02</span> MAPA DO DISTRITO FEDERAL</div><span className="small-muted">CLIQUE EM UMA REGIÃO PARA FILTRAR</span></div>
+      <section className="panel map-panel">
+        <PanelTitle eyebrow="RECURSOS NO TERRITÓRIO" title="Regiões Administrativas" icon={MapPinned} extra={<span className="period-tag">INTERATIVO</span>}/>
+        <div className="panel-description">Selecione uma região administrativa para filtrar indicadores, gráficos e obras.</div>
+        <MapaDF obras={obras} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
+      </section>
+
+      <div className="section-label main-label"><div><span className="section-number">03</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
       <section className="middle-grid">
         <article id="producao" className={`panel chart-panel ${selecionado !== null && KPIS[selecionado].alvo === 'producao' ? 'highlight' : ''}`}>
           <PanelTitle eyebrow="ATIVIDADE LEGISLATIVA" title="Produção Legislativa" icon={BarChart3} extra={<span className="period-tag">MENSAL</span>}/>
@@ -225,7 +257,7 @@ const Index = () => {
         </article>
       </section>
 
-      <div className="section-label main-label"><div><span className="section-number">03</span> IMPACTO NO DISTRITO FEDERAL</div><span className="small-muted">RECURSOS QUE TRANSFORMAM</span></div>
+      <div className="section-label main-label"><div><span className="section-number">04</span> IMPACTO NO DISTRITO FEDERAL</div><span className="small-muted">RECURSOS QUE TRANSFORMAM</span></div>
       <section className="bottom-grid">
         <article id="emendas" className={`panel donut-panel ${selecionado !== null && KPIS[selecionado].alvo === 'emendas' ? 'highlight' : ''}`}>
           <PanelTitle eyebrow="INVESTIMENTO PÚBLICO" title="Destinação por Área" icon={CircleDollarSign}/>
@@ -281,6 +313,8 @@ const Index = () => {
         <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'DADOS DEMONSTRATIVOS' : versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
       </footer>
     </main>
+
+    {apresentacao && <button className="presentation-exit" onClick={sairApresentacao}><X size={14}/> Sair da Apresentação</button>}
 
     {video && <div className="modal-backdrop" onClick={() => setVideo(null)}>
       <div className="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-title" onClick={evento => evento.stopPropagation()}>
