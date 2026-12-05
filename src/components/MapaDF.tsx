@@ -6,6 +6,8 @@ import { DF_CONTORNO, DF_REGIOES, DF_RODOVIAS, DF_VIEWBOX } from '@/lib/df-geo';
 type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean };
 type Camada = 'valor' | 'obras' | 'entregas';
 
+const PRIORITARIAS = ['Vicente Pires', 'Taguatinga', 'Águas Claras', 'Ceilândia', 'Samambaia', 'Santa Maria', 'Planaltina', 'Sobradinho', 'Guará', 'Recanto das Emas', 'Núcleo Bandeirante', 'Riacho Fundo'];
+
 const CAMADAS: { id: Camada; rotulo: string; curto: string }[] = [
   { id: 'valor', rotulo: 'Volume de Emendas R$', curto: 'Emendas R$' },
   { id: 'obras', rotulo: 'Quantidade de Obras', curto: 'Obras' },
@@ -60,13 +62,28 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
   useEffect(() => {
     if (!rotacao) { setDestaque(null); return; }
     if (tv) {
-      const alvos = ['Vicente Pires', 'Taguatinga', 'Ceilândia', 'Águas Claras', 'Samambaia'];
-      let indice = 0;
-      setDestaque(alvos[0]);
-      const timerTv = window.setInterval(() => {
-        indice = (indice + 1) % alvos.length;
-        setDestaque(alvos[indice]);
-      }, 3000);
+      const nomes = DF_REGIOES.map(item => item.nome);
+      const peso = (nome: string) => (PRIORITARIAS.includes(nome) ? 3 : 1);
+      let saco: string[] = [];
+      let ultimo = '';
+      const encher = () => {
+        const lista: string[] = [];
+        nomes.forEach(nome => { for (let i = 0; i < peso(nome); i += 1) lista.push(nome); });
+        for (let i = lista.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [lista[i], lista[j]] = [lista[j], lista[i]];
+        }
+        if (lista[0] === ultimo && lista.length > 1) [lista[0], lista[1]] = [lista[1], lista[0]];
+        saco = lista;
+      };
+      const proximaRa = () => {
+        if (!saco.length) encher();
+        const nome = saco.shift() as string;
+        ultimo = nome;
+        return nome;
+      };
+      setDestaque(proximaRa());
+      const timerTv = window.setInterval(() => setDestaque(proximaRa()), 3000);
       return () => window.clearInterval(timerTv);
     }
     if (regiao !== 'all') { setDestaque(null); return; }

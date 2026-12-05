@@ -82,6 +82,23 @@ export function rotuloStatus(valor: string | null | undefined) {
 
 export type EmendaOpcao = Omit<Obra, 'etapas'>;
 
+export type TemaDiscurso = {
+  id: string;
+  nome: string;
+  icone: string;
+  descricao: string;
+  ordem: number;
+};
+
+export type DiscursoTema = {
+  id: string;
+  tema_id: string;
+  titulo: string;
+  youtube_url: string | null;
+  data: string | null;
+  resumo: string | null;
+};
+
 export const AREAS = ['Saúde', 'Educação', 'Infraestrutura', 'Assistência Social'] as const;
 export const AREA_CORES: Record<string, string> = {
   Saúde: '#38BDF8',
@@ -97,6 +114,19 @@ export const FASES = [
   { label: 'Emenda em execução', footer: 'Obra em andamento', tone: 'orange' },
   { label: 'Emenda executada', footer: 'Resultado entregue', tone: 'green' },
 ];
+export function idYoutube(url: string | null | undefined) {
+  if (!url) return null;
+  try {
+    const alvo = new URL(url);
+    const host = alvo.hostname.replace('www.', '');
+    if (host === 'youtu.be') return alvo.pathname.split('/').filter(Boolean)[0] ?? null;
+    if (host.endsWith('youtube.com')) return alvo.searchParams.get('v') ?? alvo.pathname.split('/').filter(Boolean).pop() ?? null;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export const TITULOS_RECORTES = ['Defesa da Família e da Fé', 'Combate à Corrupção', 'Segurança Pública'];
 
 const producaoDemo = [4, 5, 6, 7, 9, 11];

@@ -3366,6 +3366,44 @@ export type Database = {
         }
         Relationships: []
       }
+      discursos_temas: {
+        Row: {
+          criado_em: string
+          data: string | null
+          id: string
+          resumo: string | null
+          tema_id: string
+          titulo: string
+          youtube_url: string | null
+        }
+        Insert: {
+          criado_em?: string
+          data?: string | null
+          id?: string
+          resumo?: string | null
+          tema_id: string
+          titulo: string
+          youtube_url?: string | null
+        }
+        Update: {
+          criado_em?: string
+          data?: string | null
+          id?: string
+          resumo?: string | null
+          tema_id?: string
+          titulo?: string
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discursos_temas_tema_id_fkey"
+            columns: ["tema_id"]
+            isOneToOne: false
+            referencedRelation: "temas_discurso"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emendas_destinadas: {
         Row: {
           area: string
@@ -3616,6 +3654,33 @@ export type Database = {
         }
         Relationships: []
       }
+      temas_discurso: {
+        Row: {
+          criado_em: string
+          descricao: string
+          icone: string
+          id: string
+          nome: string
+          ordem: number
+        }
+        Insert: {
+          criado_em?: string
+          descricao?: string
+          icone?: string
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          criado_em?: string
+          descricao?: string
+          icone?: string
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
       versoes_painel: {
         Row: {
           ano: number
@@ -3659,6 +3724,7 @@ export type Database = {
     Functions: {
       eh_admin_mandato: { Args: never; Returns: boolean }
       eh_master_mandato: { Args: never; Returns: boolean }
+      painel_acumulado: { Args: never; Returns: Json }
       versao_publica: { Args: never; Returns: Json }
     }
     Enums: {

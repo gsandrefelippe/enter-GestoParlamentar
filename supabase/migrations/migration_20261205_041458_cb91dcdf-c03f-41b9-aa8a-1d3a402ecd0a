@@ -1,0 +1,83 @@
+CREATE TABLE public.temas_discurso (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome text NOT NULL UNIQUE,
+  icone text NOT NULL DEFAULT 'landmark',
+  descricao text NOT NULL DEFAULT '',
+  ordem integer NOT NULL DEFAULT 0,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.discursos_temas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tema_id uuid NOT NULL REFERENCES public.temas_discurso(id) ON DELETE CASCADE,
+  titulo text NOT NULL,
+  youtube_url text,
+  data date,
+  resumo text,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.temas_discurso ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.discursos_temas ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "publico le temas" ON public.temas_discurso FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "master altera temas" ON public.temas_discurso FOR ALL TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+CREATE POLICY "publico le discursos tema" ON public.discursos_temas FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "master altera discursos tema" ON public.discursos_temas FOR ALL TO authenticated USING (public.eh_master_mandato()) WITH CHECK (public.eh_master_mandato());
+REVOKE ALL ON public.temas_discurso, public.discursos_temas FROM anon, authenticated;
+GRANT SELECT ON public.temas_discurso, public.discursos_temas TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.temas_discurso, public.discursos_temas TO authenticated;
+CREATE OR REPLACE FUNCTION public.painel_acumulado() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_ativa public.versoes_painel%ROWTYPE;
+  v_registro jsonb;
+  v_recortes jsonb;
+  v_emendas jsonb;
+  v_total integer;
+BEGIN
+  SELECT v.* INTO v_ativa
+  FROM public.painel_publicacao p
+  JOIN public.versoes_painel v ON v.id = p.versao_ativa_id
+  WHERE p.id = true;
+
+  IF v_ativa.id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_total FROM public.versoes_painel v
+  WHERE (v.ano, v.semana) <= (v_ativa.ano, v_ativa.semana);
+
+  SELECT item INTO v_registro
+  FROM jsonb_array_elements(COALESCE(v_ativa.conteudo->'registros', '[]'::jsonb)) AS item
+  WHERE item->>'regiao' = 'Todas'
+  LIMIT 1;
+
+  IF v_registro IS NULL THEN
+    SELECT item INTO v_registro
+    FROM jsonb_array_elements(COALESCE(v_ativa.conteudo->'registros', '[]'::jsonb)) AS item
+    LIMIT 1;
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(DISTINCT item), '[]'::jsonb) INTO v_recortes
+  FROM public.versoes_painel v
+  CROSS JOIN LATERAL jsonb_array_elements(COALESCE(v.conteudo->'recortes', '[]'::jsonb)) AS item
+  WHERE (v.ano, v.semana) <= (v_ativa.ano, v_ativa.semana);
+
+  SELECT COALESCE(jsonb_agg(item), '[]'::jsonb) INTO v_emendas
+  FROM (
+    SELECT DISTINCT ON (item->>'id') item
+    FROM public.versoes_painel v
+    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(v.conteudo->'emendas', '[]'::jsonb)) AS item
+    WHERE (v.ano, v.semana) <= (v_ativa.ano, v_ativa.semana)
+    ORDER BY item->>'id', v.ano DESC, v.semana DESC
+  ) AS t;
+
+  RETURN jsonb_build_object(
+    'ano', v_ativa.ano,
+    'semana', v_ativa.semana,
+    'atualizado_em', v_ativa.criado_em,
+    'total_semanas', v_total,
+    'registro', COALESCE(v_registro, '{}'::jsonb),
+    'recortes', v_recortes,
+    'emendas', v_emendas
+  );
+END $$;
+REVOKE ALL ON FUNCTION public.painel_acumulado() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.painel_acumulado() TO anon, authenticated;

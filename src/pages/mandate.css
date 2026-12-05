@@ -659,6 +659,47 @@ h1, h2, h3, strong { color: var(--ink); }
 .tv-radio { position: absolute; right: 24px; top: 86px; display: flex; align-items: center; gap: 5px; font-size: 8px; letter-spacing: 1.2px; color: #64748B; }
 .tv-empty { color: #CBD5E1; font-size: 13px; }
 
+
+/* ---------- discursos por tema (publico) ---------- */
+.temas-section { margin-top: 8px; }
+.temas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 12px; }
+.tema-card { border: 1px solid rgba(212, 175, 55, .35); border-radius: 10px; background: linear-gradient(150deg, rgba(14, 31, 58, .86), rgba(8, 22, 41, .92)); padding: 15px; display: flex; flex-direction: column; gap: 8px; min-height: 196px; }
+.tema-head { display: flex; justify-content: space-between; align-items: center; }
+.tema-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #F3E3A3; border: 1px solid rgba(212, 175, 55, .4); background: rgba(212, 175, 55, .1); }
+.tema-badge { font-size: 7px; font-weight: 800; letter-spacing: .8px; color: #6EE7B7; border: 1px solid rgba(16, 185, 129, .35); padding: 2px 6px; border-radius: 20px; }
+.tema-card:not(.has-video) .tema-badge { color: #CBD5E1; border-color: var(--line); }
+.tema-card h3 { font: 700 14px Manrope, sans-serif; margin: 0; color: #FFFFFF; }
+.tema-card p { margin: 0; font-size: 10px; line-height: 1.55; color: #CBD5E1; flex: 1; }
+.tema-play { display: flex; gap: 9px; align-items: center; border: 1px solid rgba(56, 189, 248, .3); border-radius: 6px; background: rgba(56, 189, 248, .08); padding: 7px; color: inherit; text-align: left; }
+.tema-play:hover { border-color: #38BDF8; }
+.tema-thumb { position: relative; width: 78px; height: 48px; border-radius: 4px; overflow: hidden; flex-shrink: 0; background: #081A2E; display: flex; align-items: center; justify-content: center; }
+.tema-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.tema-play-copy strong { display: block; font-size: 10.5px; color: #FFFFFF; line-height: 1.25; }
+.tema-play-copy small { font-size: 9px; color: #CBD5E1; }
+.tema-empty { border: 1px dashed rgba(212, 175, 55, .4); border-radius: 6px; padding: 9px; display: grid; gap: 3px; background: rgba(212, 175, 55, .05); }
+.tema-empty strong { font-size: 10px; color: #FFFFFF; }
+.tema-empty span { font-size: 9px; color: #F3E3A3; letter-spacing: .4px; }
+
+/* ---------- discursos por tema (admin) ---------- */
+.span-2 { grid-column: 1 / -1; }
+.mini-title { font: 700 11px Manrope, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: #F3E3A3; margin: 0 0 4px; }
+.temas-admin { display: grid; gap: 8px; }
+.tema-admin-row { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; background: rgba(11, 30, 59, .4); }
+.tema-admin-icon { color: #F3E3A3; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(212, 175, 55, .3); border-radius: 5px; flex-shrink: 0; }
+.tema-admin-info { flex: 1; min-width: 0; }
+.tema-admin-info strong { display: block; font-size: 11px; color: #FFFFFF; }
+.tema-admin-info small { font-size: 9px; color: #CBD5E1; display: block; margin-top: 2px; }
+.tema-admin-edit { flex: 1; display: grid; gap: 5px; }
+.tema-admin-edit input, .tema-admin-edit textarea { background: #071427; border: 1px solid rgba(56, 189, 248, .26); border-radius: 4px; color: #FFFFFF; padding: 7px; font-size: 10px; outline: none; }
+
+/* ---------- temas na Cena 03 do Modo TV ---------- */
+.tv-temas { border: 1px solid var(--line); border-radius: 10px; background: rgba(11, 30, 59, .55); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.tv-tema { display: flex; gap: 9px; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 7px; }
+.tv-tema:last-child { border-bottom: 0; }
+.tv-tema-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #F3E3A3; border: 1px solid rgba(212, 175, 55, .4); background: rgba(212, 175, 55, .1); flex-shrink: 0; }
+.tv-tema strong { display: block; font-size: 12.5px; color: #FFFFFF; line-height: 1.2; }
+.tv-tema small { font-size: 9.5px; color: #CBD5E1; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .dashboard { padding-left: 25px; padding-right: 25px; }

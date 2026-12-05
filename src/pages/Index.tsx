@@ -5,6 +5,7 @@ import MandateAdmin from '@/components/MandateAdmin';
 import KpiCard from '@/components/KpiCard';
 import ModoTv from '@/components/ModoTv';
 import Ticker from '@/components/Ticker';
+import DiscursosTemas from '@/components/DiscursosTemas';
 import RelogioDigital from '@/components/RelogioDigital';
 import MapaDF from '@/components/MapaDF';
 import { useMandatoData } from '@/hooks/useMandatoData';
@@ -40,7 +41,7 @@ function Empty({ text = 'Nenhum dado disponível para esta seleção.' }: { text
 }
 
 const Index = () => {
-  const { rows, recortes, obras, versaoAtiva, carregando, erro, recarregar } = useMandatoData();
+  const { rows, recortes, obras, acumulado, temas, discursos, versaoAtiva, carregando, erro, recarregar } = useMandatoData();
   const [regiao, setRegiao] = useState('all');
   const [semanaEscolhida, setSemanaEscolhida] = useState('');
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -49,12 +50,17 @@ const Index = () => {
   const [obraId, setObraId] = useState('');
   const [video, setVideo] = useState<Recorte | null>(null);
   const [apresentacao, setApresentacao] = useState(false);
+  const [modoTotal, setModoTotal] = useState(false);
 
-  const base = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
-  const demonstrativo = !versaoAtiva && rows.length === 0;
-  const semanas = useMemo(() => [...new Set(base.map(item => item.semana))].sort().reverse(), [base]);
+  const fonteSemana = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
+  const usandoAcumulado = modoTotal && Boolean(acumulado);
+  const base = useMemo<Atualizacao[]>(() => (usandoAcumulado && acumulado ? [acumulado.registro] : fonteSemana), [usandoAcumulado, acumulado, fonteSemana]);
+  const demonstrativo = !versaoAtiva && rows.length === 0 && !usandoAcumulado;
+  const semanas = useMemo(() => [...new Set(fonteSemana.map(item => item.semana))].sort().reverse(), [fonteSemana]);
   const semana = semanas.includes(semanaEscolhida) ? semanaEscolhida : semanas[0];
-  const regioes = useMemo(() => [...new Set([...REGIOES_DF, ...base.map(item => item.regiao).filter(item => item !== 'Todas')])].sort((a, b) => a.localeCompare(b, 'pt-BR')), [base]);
+  const obrasAtivas = usandoAcumulado && acumulado ? acumulado.obras : obras;
+  const recortesAtivas = usandoAcumulado && acumulado ? acumulado.recortes : recortes;
+  const regioes = useMemo(() => [...new Set([...REGIOES_DF, ...fonteSemana.map(item => item.regiao).filter(item => item !== 'Todas')])].sort((a, b) => a.localeCompare(b, 'pt-BR')), [fonteSemana]);
 
   const buscar = (alvoSemana: string, alvoRegiao: string) => {
     const doPeriodo = base.filter(item => item.semana === alvoSemana);
@@ -62,8 +68,8 @@ const Index = () => {
     if (alvoRegiao === 'all') return doPeriodo.find(item => item.regiao === 'Todas') ?? doPeriodo[0];
     return doPeriodo.find(item => item.regiao === alvoRegiao) ?? null;
   };
-  const registro = buscar(semana, regiao);
-  const anterior = buscar(semanas[semanas.indexOf(semana) + 1], regiao);
+  const registro = usandoAcumulado ? (regiao === 'all' ? base[0] : null) : buscar(semana, regiao);
+  const anterior = usandoAcumulado ? null : buscar(semanas[semanas.indexOf(semana) + 1], regiao);
   const ultimaAtualizacao = useMemo(() => {
     const datas = base.map(item => item.atualizado_em).sort();
     return datas[datas.length - 1] ?? null;
@@ -81,12 +87,12 @@ const Index = () => {
     color: AREA_CORES[item.area] ?? '#94A3B8',
   }));
 
-  const obrasVisiveis = obras.filter(item => (!area || item.area === area) && (regiao === 'all' || item.regiao === regiao));
+  const obrasVisiveis = obrasAtivas.filter(item => (!area || item.area === area) && (regiao === 'all' || item.regiao === regiao));
   const obra = obrasVisiveis.find(item => item.id === obraId) ?? obrasVisiveis[0];
 
   const fotoObra = obra ? fotoDaObra(obra) : null;
-  const listaRecortes: Recorte[] = recortes.length
-    ? recortes
+  const listaRecortes: Recorte[] = recortesAtivas.length
+    ? recortesAtivas
     : TITULOS_RECORTES.map((titulo, i) => ({ id: `exemplo-${i}`, titulo, resumo: null, video_url: null, thumbnail_url: null, criado_em: '' }));
 
   function sairApresentacao() {
@@ -111,9 +117,15 @@ const Index = () => {
     };
   }, [apresentacao]);
 
+  const tvRegistro = acumulado?.registro ?? registro;
+  const tvObras = acumulado?.obras ?? obrasAtivas;
+  const tvRecortes = acumulado?.recortes ?? recortesAtivas;
+  const tvProducao = (tvRegistro?.producao ?? []).map(item => ({ month: item.mes, value: item.valor }));
+  const tvPlenario = (tvRegistro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates }));
+
   const tickerItens = [
-    ...obras.slice(0, 4).map(item => `${item.regiao ?? 'DF'} • ${item.titulo}${item.valor ? ` — ${formatarMoeda(item.valor)}` : ''}`),
-    ...recortes.slice(0, 3).map(item => `Discurso: ${item.titulo}`),
+    ...obrasAtivas.slice(0, 4).map(item => `${item.regiao ?? 'DF'} • ${item.titulo}${item.valor ? ` — ${formatarMoeda(item.valor)}` : ''}`),
+    ...recortesAtivas.slice(0, 3).map(item => `Discurso: ${item.titulo}`),
     ...(registro ? [`Emendas destinadas: ${formatarMoeda(registro.indicadores.emendas_destinadas)}`] : []),
     ...(versaoAtiva ? [`Versão publicada: ${versaoAtiva.rotulo}`] : []),
   ];
@@ -158,9 +170,13 @@ const Index = () => {
         </div>
         <div className="filters">
           <label><span>PERÍODO / SEMANA</span><div className="select-wrap"><CalendarDays size={15}/>
-            <select value={semana ?? ''} onChange={evento => setSemanaEscolhida(evento.target.value)}>
+            <select value={modoTotal ? '__total__' : (semana ?? '')} onChange={evento => {
+              if (evento.target.value === '__total__') setModoTotal(true);
+              else { setModoTotal(false); setSemanaEscolhida(evento.target.value); }
+            }}>
+              <option value="__total__">Período Completo (Acumulado Geral)</option>
               {semanas.length === 0
-                ? <option value="">Sem registro</option>
+                ? <option value="" disabled>Sem registro</option>
                 : semanas.map(item => <option key={item} value={item}>{versaoAtiva ? `${versaoAtiva.rotulo} · ${formatarData(item)}` : formatarData(item)}</option>)}
             </select><ChevronDown size={14}/></div></label>
           <label><span>REGIÃO ADMINISTRATIVA</span><div className="select-wrap"><MapPin size={15}/>
@@ -175,10 +191,14 @@ const Index = () => {
         {demonstrativo ? <Sparkles size={14}/> : <Landmark size={14}/>}
         <span>{demonstrativo
           ? <><strong>Dados demonstrativos.</strong> Os números abaixo são exemplos e ainda não foram substituídos por dados do gabinete.</>
+          : modoTotal && acumulado
+            ? <><strong>Acumulado geral.</strong> Consolidação de {acumulado.totalSemanas} semana(s): indicadores até a semana publicada e obras/discursos únicos de todo o período.{regiao !== 'all' ? ' Indicadores regionais não são detalhados no acumulado.' : ''}</>
+          : modoTotal && !acumulado
+            ? <><strong>Acumulado indisponível.</strong> Publique uma semana na linha do tempo para habilitar a consolidação. Exibindo a semana selecionada.</>
           : versaoAtiva
             ? <><strong>Versão ativa: {versaoAtiva.rotulo}.</strong> Publicada em {formatarData(versaoAtiva.criado_em)}. Semanas anteriores continuam salvas na linha do tempo.</>
             : <><strong>Dados do gabinete.</strong> Última atualização em {formatarData(ultimaAtualizacao)}.</>}</span>
-        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'VISÃO DE EXEMPLO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
+        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'VISÃO DE EXEMPLO' : modoTotal && acumulado ? 'ACUMULADO' : modoTotal ? 'SEM ACUMULADO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
       </div>
       {erro && <div className="panel-error">{erro} A exibição continua com os dados de exemplo.</div>}
 
@@ -206,7 +226,7 @@ const Index = () => {
       <section className="panel map-panel">
         <PanelTitle eyebrow="RECURSOS NO TERRITÓRIO" title="Regiões Administrativas" icon={MapPinned} extra={<span className="period-tag">INTERATIVO</span>}/>
         <div className="panel-description">Selecione uma região administrativa para filtrar indicadores, gráficos e obras.</div>
-        <MapaDF obras={obras} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
+        <MapaDF obras={obrasAtivas} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
       </section>
 
       <div className="section-label main-label"><div><span className="section-number">03</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
@@ -343,6 +363,8 @@ const Index = () => {
         </article>
       </section>
 
+      <DiscursosTemas temas={temas} discursos={discursos}/>
+
       <footer className="footer">
         <div><Crest/><span><strong>PAINEL DO MANDATO</strong><small>Gabinete Parlamentar • Deputado Daniel de Castro</small></span></div>
         <p>Transparência, trabalho e compromisso com o DF.</p>
@@ -352,12 +374,14 @@ const Index = () => {
 
     {apresentacao && <ModoTv
       aoFechar={sairApresentacao}
-      registro={registro}
+      registro={tvRegistro}
       demonstrativo={demonstrativo}
-      producao={producao}
-      plenario={plenario}
-      obras={obras}
-      recortes={recortes}
+      producao={tvProducao}
+      plenario={tvPlenario}
+      obras={tvObras}
+      recortes={tvRecortes}
+      temas={temas}
+      discursos={discursos}
       ticker={tickerItens}
       versaoRotulo={versaoAtiva?.rotulo ?? null}
     />}

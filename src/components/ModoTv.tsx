@@ -3,15 +3,17 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Respons
 import { ChevronLeft, ChevronRight, CircleDollarSign, FileText, Landmark, Layers3, Mic2, Pause, Play, Radio, X } from 'lucide-react';
 import MapaDF from '@/components/MapaDF';
 import Ticker from '@/components/Ticker';
+import TemaIcone from '@/components/TemaIcone';
 import RelogioDigital from '@/components/RelogioDigital';
 import { useCountUp } from '@/hooks/useCountUp';
 import {
-  AREA_CORES, DEMO_ATUAL, ETAPAS_ENTREGA, TITULOS_RECORTES,
+  AREA_CORES, DEMO_ATUAL, ETAPAS_ENTREGA,
   formatarMoeda, formatarNumero, fotoDaObra, progressoObra, rotuloStatus, totalDestinacao,
-  type Atualizacao, type Obra, type Recorte,
+  type Atualizacao, type DiscursoTema, type Obra, type Recorte, type TemaDiscurso,
 } from '@/lib/mandate';
 
 const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas'];
+const DURACOES = [15, 45, 15, 15];
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
 const TOOLTIP = {
   contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF' },
@@ -27,6 +29,8 @@ type Props = {
   plenario: { month: string; Votações: number; Pronunciamentos: number; Debates: number }[];
   obras: Obra[];
   recortes: Recorte[];
+  temas: TemaDiscurso[];
+  discursos: DiscursoTema[];
   ticker: string[];
   versaoRotulo?: string | null;
 };
@@ -50,7 +54,7 @@ function Segmentos({ obra }: { obra: Obra }) {
   </div>;
 }
 
-export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, ticker, versaoRotulo }: Props) {
+export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, temas, discursos, ticker, versaoRotulo }: Props) {
   const [estado, setEstado] = useState({ cena: 0, segundos: 0 });
   const [pausado, setPausado] = useState(false);
   const [controles, setControles] = useState(true);
@@ -62,7 +66,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
   useEffect(() => {
     if (pausado) return;
     const id = window.setInterval(() => {
-      setEstado(atual => atual.segundos >= 14
+      setEstado(atual => atual.segundos >= DURACOES[atual.cena] - 1
         ? { cena: (atual.cena + 1) % CENAS.length, segundos: 0 }
         : { cena: atual.cena, segundos: atual.segundos + 1 });
     }, 1000);
@@ -129,11 +133,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
     } as Obra));
   }, [obras, destinacao]);
 
-  const discursos = recortes.length ? recortes.slice(0, 4) : TITULOS_RECORTES.map((titulo, indice) => ({
-    id: `exemplo-${indice}`, titulo, resumo: null, video_url: null, thumbnail_url: null, criado_em: '',
-  }));
-
-  const progresso = Math.min(100, ((estado.segundos + 1) / 15) * 100);
+  const progresso = Math.min(100, ((estado.segundos + 1) / DURACOES[estado.cena]) * 100);
 
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
@@ -210,12 +210,16 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
           </div>
           <div className="tv-line-legend">{Object.keys(SERIES).map(nome => <span key={nome}><i style={{ background: SERIES[nome] }}/>{nome}</span>)}</div>
         </div>
-        <aside className="tv-discursos">
-          <span className="eyebrow">VOZ NO PLENÁRIO</span>
-          {discursos.map((item, indice) => <div className="tv-discurso" key={item.id}>
-            <span className="tv-discurso-num">0{indice + 1}</span>
-            <div><strong>{item.titulo}</strong><small>{item.video_url ? 'Recorte disponível' : 'Recorte em breve'}</small></div>
-          </div>)}
+        <aside className="tv-temas">
+          <span className="eyebrow">DISCURSOS E PAUTAS POR TEMA</span>
+          {temas.slice(0, 5).map(tema => {
+            const video = discursos.find(item => item.tema_id === tema.id && item.youtube_url);
+            return <div className="tv-tema" key={tema.id}>
+              <span className="tv-tema-icon"><TemaIcone icone={tema.icone} size={15}/></span>
+              <div><strong>{tema.nome}</strong><small>{video ? 'Vídeo disponível' : 'Aguardando link do YouTube'}</small></div>
+            </div>;
+          })}
+          {temas.length === 0 && <p className="tv-empty">Temas em configuração.</p>}
         </aside>
       </section>}
 
