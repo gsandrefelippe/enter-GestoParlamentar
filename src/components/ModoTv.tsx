@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronLeft, ChevronRight, CircleDollarSign, FileText, Landmark, Layers3, Mic2, Pause, Play, Radio, X } from 'lucide-react';
 import MapaDF from '@/components/MapaDF';
 import Ticker from '@/components/Ticker';
-import TemaIcone from '@/components/TemaIcone';
+import CenaVoz from '@/components/tv/CenaVoz';
 import RelogioDigital from '@/components/RelogioDigital';
 import { useCountUp } from '@/hooks/useCountUp';
 import {
   AREA_CORES, DEMO_ATUAL, ETAPAS_ENTREGA,
-  formatarMoeda, formatarNumero, fotoDaObra, idYoutube, progressoObra, rotuloStatus, totalDestinacao,
+  formatarMoeda, formatarNumero, fotoDaObra, progressoObra, rotuloStatus, totalDestinacao,
   type Atualizacao, type DiscursoTema, type Obra, type Recorte, type TemaDiscurso,
 } from '@/lib/mandate';
 
@@ -59,19 +59,21 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
   const [pausado, setPausado] = useState(false);
   const [controles, setControles] = useState(true);
   const [ocioso, setOcioso] = useState(false);
+  const [progressoVoz, setProgressoVoz] = useState(0);
+  const videosExibidosIds = useRef<string[]>([]);
 
   const proxima = useCallback(() => setEstado(atual => ({ cena: (atual.cena + 1) % CENAS.length, segundos: 0 })), []);
   const anterior = useCallback(() => setEstado(atual => ({ cena: (atual.cena + CENAS.length - 1) % CENAS.length, segundos: 0 })), []);
 
   useEffect(() => {
-    if (pausado) return;
+    if (pausado || estado.cena === 4) return;
     const id = window.setInterval(() => {
       setEstado(atual => atual.segundos >= DURACOES[atual.cena] - 1
         ? { cena: (atual.cena + 1) % CENAS.length, segundos: 0 }
         : { cena: atual.cena, segundos: atual.segundos + 1 });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [pausado]);
+  }, [pausado, estado.cena]);
 
   useEffect(() => {
     const anterior = document.body.style.overflow;
@@ -133,7 +135,8 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
     } as Obra));
   }, [obras, destinacao]);
 
-  const progresso = Math.min(100, ((estado.segundos + 1) / DURACOES[estado.cena]) * 100);
+  const progresso = estado.cena === 4 ? progressoVoz : Math.min(100, ((estado.segundos + 1) / DURACOES[estado.cena]) * 100);
+  const encerrarVoz = useCallback(() => setEstado({ cena: 0, segundos: 0 }), []);
 
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
@@ -233,31 +236,14 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
       </section>}
 
       {estado.cena === 4 && <section className="tv-scene tv-cena tv-cena-5" key="cena-5">
-        <div className="tv-voz-head">
-          <span className="eyebrow">VOZ DO MANDATO</span>
-          <h2>Discursos por tema de defesa</h2>
-        </div>
-        <div className="tv-voz-grid">
-          {temas.map(tema => {
-            const video = discursos.find(item => item.tema_id === tema.id);
-            const id = idYoutube(video?.youtube_url);
-            return <article className="tv-voz-card" key={tema.id}>
-              <div className="tv-voz-media">
-                {id
-                  ? <img src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`} alt=""/>
-                  : <div className="tv-voz-empty"><TemaIcone icone={tema.icone} size={30}/><span>Espaço Oficial</span></div>}
-                {id && <span className="tv-voz-play"><Play size={16}/></span>}
-                <span className="tv-voz-badge">{id ? 'VÍDEO DISPONÍVEL' : 'AGUARDANDO LINK'}</span>
-              </div>
-              <div className="tv-voz-body">
-                <span className="tv-voz-tema"><TemaIcone icone={tema.icone} size={13}/> {tema.nome}</span>
-                <h3>{video?.titulo ?? 'Pronunciamento em destaque'}</h3>
-                <p>{tema.descricao}</p>
-              </div>
-            </article>;
-          })}
-          {temas.length === 0 && <p className="tv-empty">Temas em configuração.</p>}
-        </div>
+        <CenaVoz
+          discursos={discursos}
+          temas={temas}
+          historico={videosExibidosIds}
+          pausado={pausado}
+          aoEncerrar={encerrarVoz}
+          aoProgresso={setProgressoVoz}
+        />
       </section>}
     </main>
 

@@ -718,6 +718,27 @@ h1, h2, h3, strong { color: var(--ink); }
 .tv-voz-body h3 { font: 700 15px Manrope, sans-serif; margin: 0; color: #FFFFFF; line-height: 1.2; }
 .tv-voz-body p { margin: 0; font-size: 10.5px; color: #CBD5E1; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+
+/* ---------- Cena 05: palco de destaque ---------- */
+.tv-cena-5 { display: flex; min-height: 0; }
+.tv-voz-scena { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+.tv-voz-fundo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 16px; opacity: .2; filter: blur(3px); pointer-events: none; transform: scale(1.08); }
+.tv-voz-fundo-card { width: 190px; height: 132px; border: 1px solid rgba(212, 175, 55, .45); border-radius: 12px; background: rgba(11, 30, 59, .85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #F3E3A3; font-size: 10px; text-align: center; padding: 10px; }
+.tv-voz-topo { position: relative; z-index: 2; text-align: center; }
+.tv-voz-topo .eyebrow { color: #F3E3A3; }
+.tv-voz-topo h2 { font: 800 clamp(20px, 2vw, 36px) Manrope, sans-serif; margin: 4px 0 0; color: #FFFFFF; letter-spacing: -.5px; }
+.tv-voz-palco { position: relative; z-index: 2; width: 72%; height: 72%; min-height: 0; display: flex; flex-direction: column; border: 1px solid #D4AF37; border-radius: 14px; overflow: hidden; background: #050D1A; box-shadow: 0 30px 80px rgba(0, 0, 0, .7), 0 0 44px rgba(212, 175, 55, .22); animation: tvEntrar .5s ease both; }
+.tv-voz-midia { flex: 1; min-height: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+.tv-voz-midia iframe { width: 100%; height: 100%; border: 0; }
+.tv-voz-espera { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; color: #F3E3A3; background: radial-gradient(circle at 50% 40%, rgba(212, 175, 55, .16), transparent 70%); }
+.tv-voz-espera strong { font: 800 clamp(18px, 1.6vw, 28px) Manrope, sans-serif; color: #FFFFFF; letter-spacing: 1px; text-transform: uppercase; }
+.tv-voz-espera span { font-size: 12px; letter-spacing: 1.4px; color: #CBD5E1; text-transform: uppercase; }
+.tv-voz-espera p { margin: 6px 0 0; font-size: 13px; color: #CBD5E1; max-width: 520px; line-height: 1.55; }
+.tv-voz-legenda { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid rgba(212, 175, 55, .3); background: rgba(5, 13, 26, .82); }
+.tv-voz-legenda div > span { display: block; font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: #F3E3A3; }
+.tv-voz-legenda strong { display: block; font: 700 15px Manrope, sans-serif; color: #FFFFFF; }
+.tv-voz-slot { font: 800 13px Manrope, sans-serif; color: #050D1A; background: #FACC15; border-radius: 20px; padding: 5px 12px; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   .dashboard { padding-left: 25px; padding-right: 25px; }
@@ -801,9 +822,10 @@ h1, h2, h3, strong { color: var(--ink); }
   .tv-highlight { flex-direction: column; align-items: flex-start; gap: 10px; }
   .tv-highlight-stats { gap: 14px; flex-wrap: wrap; }
   .tv-cena-3, .tv-cena-4 { grid-template-columns: 1fr; }
-  .tv-voz-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
-  .tv-voz-body h3 { font-size: 12px; }
-  .tv-voz-body p { display: none; }
+  .tv-voz-palco { width: 100%; height: 68%; }
+  .tv-voz-fundo { display: none; }
+  .tv-voz-topo h2 { font-size: 18px; }
+  .tv-voz-legenda strong { font-size: 12px; }
   .tv-map-wrap .map-shell { grid-template-columns: 1fr; }
   .tv-map-wrap .map-canvas svg { max-height: 40vh; }
   .tv-scene-tag { margin-bottom: 8px; }
