@@ -1,0 +1,12 @@
+ALTER TABLE public.mandato_admins ADD COLUMN IF NOT EXISTS nome text;
+ALTER TABLE public.mandato_admins ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE public.mandato_admins ADD COLUMN IF NOT EXISTS perfil text NOT NULL DEFAULT 'editor';
+ALTER TABLE public.mandato_admins ADD COLUMN IF NOT EXISTS ativo boolean NOT NULL DEFAULT true;
+ALTER TABLE public.mandato_admins ADD CONSTRAINT mandato_admins_perfil_check CHECK (perfil IN ('master','editor','visualizador'));
+CREATE OR REPLACE FUNCTION public.eh_admin_mandato() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.mandato_admins WHERE user_id = auth.uid() AND ativo AND perfil IN ('master','editor')) $$;
+CREATE OR REPLACE FUNCTION public.eh_master_mandato() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.mandato_admins WHERE user_id = auth.uid() AND ativo AND perfil = 'master') $$;
+REVOKE ALL ON FUNCTION public.eh_master_mandato() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.eh_master_mandato() TO authenticated;
+GRANT SELECT ON public.mandato_admins TO authenticated;
+CREATE POLICY "acesso le proprio" ON public.mandato_admins FOR SELECT TO authenticated USING (user_id = auth.uid());
+CREATE POLICY "master le equipe" ON public.mandato_admins FOR SELECT TO authenticated USING (public.eh_master_mandato());

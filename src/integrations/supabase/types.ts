@@ -3347,15 +3347,27 @@ export type Database = {
       }
       mandato_admins: {
         Row: {
+          ativo: boolean
           created_at: string
+          email: string | null
+          nome: string | null
+          perfil: string
           user_id: string
         }
         Insert: {
+          ativo?: boolean
           created_at?: string
+          email?: string | null
+          nome?: string | null
+          perfil?: string
           user_id: string
         }
         Update: {
+          ativo?: boolean
           created_at?: string
+          email?: string | null
+          nome?: string | null
+          perfil?: string
           user_id?: string
         }
         Relationships: []
@@ -3479,6 +3491,7 @@ export type Database = {
     }
     Functions: {
       eh_admin_mandato: { Args: never; Returns: boolean }
+      eh_master_mandato: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
@@ -3734,7 +3747,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_25: {
+      messages_2026_12_03: {
         Row: {
           event: string | null
           extension: string
@@ -3767,7 +3780,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_26: {
+      messages_2026_12_04: {
         Row: {
           event: string | null
           extension: string
@@ -3800,7 +3813,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_27: {
+      messages_2026_12_05: {
         Row: {
           event: string | null
           extension: string
@@ -3833,7 +3846,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_28: {
+      messages_2026_12_06: {
         Row: {
           event: string | null
           extension: string
@@ -3866,7 +3879,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_29: {
+      messages_2026_12_07: {
         Row: {
           event: string | null
           extension: string

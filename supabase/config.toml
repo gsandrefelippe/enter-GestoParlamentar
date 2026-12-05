@@ -1,1 +1,4 @@
 project_id = "grand-cress-109591eo"
+
+[functions.mandato-equipe]
+verify_jwt = true
