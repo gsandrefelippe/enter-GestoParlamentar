@@ -58,6 +58,24 @@ export const STATUS_EMENDA = [
   { valor: 'concluida', rotulo: 'Concluída' },
 ] as const;
 
+export const ETAPAS_ENTREGA = ['Indicado', 'Empenhado', 'Em Execução', 'Entregue'];
+
+export function progressoObra(obra: Obra): boolean[] {
+  const imagem = (numero: number) => obra.etapas.some(item => item.etapa === numero && item.imagem_url);
+  const entregue = obra.status === 'concluida' || imagem(4);
+  const execucao = entregue || obra.status === 'em_execucao' || imagem(3);
+  const empenhado = execucao || imagem(2);
+  return [true, empenhado, execucao, entregue];
+}
+
+export function fotoDaObra(obra: Obra) {
+  return obra.etapas.find(item => item.etapa === 4)?.imagem_url
+    ?? obra.etapas.find(item => item.etapa === 3)?.imagem_url
+    ?? obra.etapas.find(item => item.etapa === 2)?.imagem_url
+    ?? obra.etapas.find(item => item.etapa === 1)?.imagem_url
+    ?? null;
+}
+
 export function rotuloStatus(valor: string | null | undefined) {
   return STATUS_EMENDA.find(item => item.valor === valor)?.rotulo ?? 'Não informado';
 }

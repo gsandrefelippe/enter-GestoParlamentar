@@ -2,11 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPinned, MapPin, Mic2, MonitorPlay, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
 import MandateAdmin from '@/components/MandateAdmin';
+import KpiCard from '@/components/KpiCard';
+import ModoTv from '@/components/ModoTv';
+import Ticker from '@/components/Ticker';
+import RelogioDigital from '@/components/RelogioDigital';
 import MapaDF from '@/components/MapaDF';
 import { useMandatoData } from '@/hooks/useMandatoData';
 import {
-  AREA_CORES, DEMO_ANTERIOR, DEMO_ATUAL, FASES, REGIOES_DF, TITULOS_RECORTES,
-  embedVideo, formatarData, formatarMoeda, formatarNumero, totalDestinacao, variacao,
+  AREA_CORES, DEMO_ANTERIOR, DEMO_ATUAL, ETAPAS_ENTREGA, FASES, REGIOES_DF, TITULOS_RECORTES,
+  embedVideo, formatarData, formatarMoeda, formatarNumero, fotoDaObra, progressoObra, rotuloStatus, totalDestinacao, variacao,
   type Atualizacao, type Indicadores, type Recorte,
 } from '@/lib/mandate';
 import './mandate.css';
@@ -80,6 +84,7 @@ const Index = () => {
   const obrasVisiveis = obras.filter(item => (!area || item.area === area) && (regiao === 'all' || item.regiao === regiao));
   const obra = obrasVisiveis.find(item => item.id === obraId) ?? obrasVisiveis[0];
 
+  const fotoObra = obra ? fotoDaObra(obra) : null;
   const listaRecortes: Recorte[] = recortes.length
     ? recortes
     : TITULOS_RECORTES.map((titulo, i) => ({ id: `exemplo-${i}`, titulo, resumo: null, video_url: null, thumbnail_url: null, criado_em: '' }));
@@ -106,6 +111,13 @@ const Index = () => {
     };
   }, [apresentacao]);
 
+  const tickerItens = [
+    ...obras.slice(0, 4).map(item => `${item.regiao ?? 'DF'} • ${item.titulo}${item.valor ? ` — ${formatarMoeda(item.valor)}` : ''}`),
+    ...recortes.slice(0, 3).map(item => `Discurso: ${item.titulo}`),
+    ...(registro ? [`Emendas destinadas: ${formatarMoeda(registro.indicadores.emendas_destinadas)}`] : []),
+    ...(versaoAtiva ? [`Versão publicada: ${versaoAtiva.rotulo}`] : []),
+  ];
+
   const alternarSerie = (nome: string) => setSeriesAtivas(prev => (prev.includes(nome) ? prev.filter(item => item !== nome) : [...prev, nome]));
   const selecionarIndicador = (indice: number) => {
     setSelecionado(selecionado === indice ? null : indice);
@@ -117,20 +129,25 @@ const Index = () => {
     <header className="site-header">
       <div className="header-inner">
         <div className="brand">
-          <Crest/>
+          <div className="avatar-oficial" aria-label="Espaço para foto oficial do deputado"><span>DC</span></div>
           <div>
             <div className="brand-title"><span className="bright">PAINEL</span> <span className="bright">DO</span> <span className="accent">MANDATO</span></div>
-            <div className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</div>
+            <div className="brand-meta">
+              <span className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</span>
+              <span className="brand-tag">PP • CLDF • DISTRITO FEDERAL</span>
+            </div>
           </div>
         </div>
         <div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div>
         <div className="header-actions">
           <div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div>
-          <button className="present-btn" onClick={entrarApresentacao}><MonitorPlay size={14}/> <span>Modo Apresentação</span></button>
+          <RelogioDigital/>
+          <button className="present-btn" onClick={entrarApresentacao}><MonitorPlay size={14}/> <span>Modo TV / Apresentação</span></button>
           <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()}/>
         </div>
       </div>
     </header>
+    <Ticker itens={tickerItens}/>
 
     <main className="dashboard">
       <section className="intro">
@@ -168,22 +185,20 @@ const Index = () => {
       <div className="section-label"><div><span className="section-number">01</span> INDICADORES DO MANDATO</div><span className="small-muted">Selecione um indicador para explorar <ArrowRight size={13}/></span></div>
       <section className="kpi-grid" aria-label="Indicadores do mandato">
         {KPIS.map((kpi, indice) => {
-          const Icone = kpi.icone;
           const valor = registro ? registro.indicadores[kpi.chave as keyof Indicadores] : null;
           const delta = valor !== null ? variacao(valor, anterior?.indicadores[kpi.chave as keyof Indicadores]) : null;
-          return <button key={kpi.titulo} className={`kpi ${kpi.cor} ${selecionado === indice ? 'is-selected' : ''}`} onClick={() => selecionarIndicador(indice)} aria-pressed={selecionado === indice}>
-            <div className="kpi-top"><span className="kpi-icon"><Icone size={20}/></span><ArrowUpRight size={16} className="kpi-arrow"/></div>
-            <span className="kpi-title">{kpi.titulo}</span>
-            <strong>{valor === null ? '—' : kpi.moeda ? formatarMoeda(valor) : formatarNumero(valor)}</strong>
-            <div className="kpi-bottom">
-              <span className="kpi-caption">{kpi.legenda}</span>
-              {selecionado === indice
-                ? delta === null
-                  ? <span className="change muted">Comparativo indisponível</span>
-                  : <span className={delta >= 0 ? 'change' : 'change down'}>{delta >= 0 ? '↑' : '↓'} {Math.abs(delta).toFixed(1).replace('.', ',')}% vs. semana anterior</span>
-                : <span className="kpi-link">Ver detalhes <ArrowRight size={12}/></span>}
-            </div>
-          </button>;
+          return <KpiCard
+            key={kpi.titulo}
+            titulo={kpi.titulo}
+            legenda={kpi.legenda}
+            valor={valor}
+            moeda={kpi.moeda}
+            cor={kpi.cor}
+            icone={kpi.icone}
+            selecionado={selecionado === indice}
+            delta={delta}
+            onClick={() => selecionarIndicador(indice)}
+          />;
         })}
       </section>
 
@@ -191,7 +206,7 @@ const Index = () => {
       <section className="panel map-panel">
         <PanelTitle eyebrow="RECURSOS NO TERRITÓRIO" title="Regiões Administrativas" icon={MapPinned} extra={<span className="period-tag">INTERATIVO</span>}/>
         <div className="panel-description">Selecione uma região administrativa para filtrar indicadores, gráficos e obras.</div>
-        <MapaDF obras={obras} regiao={regiao} rotacao={apresentacao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
+        <MapaDF obras={obras} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
       </section>
 
       <div className="section-label main-label"><div><span className="section-number">03</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
@@ -291,6 +306,27 @@ const Index = () => {
           {obrasVisiveis.length > 0
             ? <label className="work-select">Obra / localidade<select value={obra?.id ?? ''} onChange={evento => setObraId(evento.target.value)}>{obrasVisiveis.map(item => <option key={item.id} value={item.id}>{item.titulo}{item.localidade ? ` · ${item.localidade}` : ''}</option>)}</select></label>
             : <div className="timeline-empty"><MapPin size={14}/>{area ? `Nenhuma obra cadastrada em ${area}.` : 'Nenhuma obra cadastrada ainda.'} <span>O gabinete poderá adicionar obras e fotos pelo modo Admin.</span></div>}
+          {obra && <div className="delivery-card">
+            <div className="delivery-top">
+              <div>
+                <span className="eyebrow">EMENDA EM ACOMPANHAMENTO</span>
+                <h4>{obra.titulo}</h4>
+                <span className="delivery-meta">{obra.regiao ?? 'DF'}{obra.localidade ? ` • ${obra.localidade}` : ''} • {rotuloStatus(obra.status)}</span>
+              </div>
+              <strong>{formatarMoeda(obra.valor ?? 0)}</strong>
+            </div>
+            <div className="delivery-steps">
+              {ETAPAS_ENTREGA.map((etapa, indice) => {
+                const concluida = progressoObra(obra)[indice];
+                return <div className={`delivery-step ${concluida ? 'done' : ''}`} key={etapa}>
+                  <span className="delivery-step-bar"/>
+                  <small>{etapa}</small>
+                </div>;
+              })}
+            </div>
+            {fotoObra && <img className="delivery-photo" src={fotoObra} alt={`Foto da obra ${obra.titulo}`} loading="lazy"/>}
+          </div>}
+
           <div className="timeline">
             {FASES.map((fase, indice) => {
               const imagem = obra?.etapas.find(item => item.etapa === indice + 1)?.imagem_url;
@@ -314,7 +350,17 @@ const Index = () => {
       </footer>
     </main>
 
-    {apresentacao && <button className="presentation-exit" onClick={sairApresentacao}><X size={14}/> Sair da Apresentação</button>}
+    {apresentacao && <ModoTv
+      aoFechar={sairApresentacao}
+      registro={registro}
+      demonstrativo={demonstrativo}
+      producao={producao}
+      plenario={plenario}
+      obras={obras}
+      recortes={recortes}
+      ticker={tickerItens}
+      versaoRotulo={versaoAtiva?.rotulo ?? null}
+    />}
 
     {video && <div className="modal-backdrop" onClick={() => setVideo(null)}>
       <div className="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-title" onClick={evento => evento.stopPropagation()}>

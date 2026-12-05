@@ -3,7 +3,7 @@ import { MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { formatarMoeda, formatarNumero, rotuloStatus, type Obra } from '@/lib/mandate';
 import { DF_CONTORNO, DF_REGIOES, DF_RODOVIAS, DF_VIEWBOX } from '@/lib/df-geo';
 
-type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean };
+type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean };
 type Camada = 'valor' | 'obras' | 'entregas';
 
 const CAMADAS: { id: Camada; rotulo: string; curto: string }[] = [
@@ -32,7 +32,7 @@ function legenda(camada: Camada) {
   return ['Não informado', '1 entrega', '2 entregas', '3 ou mais'];
 }
 
-export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false }: Props) {
+export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, tv = false }: Props) {
   const [dica, setDica] = useState<{ nome: string; x: number; y: number } | null>(null);
   const [camada, setCamada] = useState<Camada>('valor');
   const [zoom, setZoom] = useState(1);
@@ -58,7 +58,18 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false }:
   }, [obras]);
 
   useEffect(() => {
-    if (!rotacao || regiao !== 'all') { setDestaque(null); return; }
+    if (!rotacao) { setDestaque(null); return; }
+    if (tv) {
+      const alvos = ['Vicente Pires', 'Taguatinga', 'Ceilândia', 'Águas Claras', 'Samambaia'];
+      let indice = 0;
+      setDestaque(alvos[0]);
+      const timerTv = window.setInterval(() => {
+        indice = (indice + 1) % alvos.length;
+        setDestaque(alvos[indice]);
+      }, 3000);
+      return () => window.clearInterval(timerTv);
+    }
+    if (regiao !== 'all') { setDestaque(null); return; }
     const lista = DF_REGIOES.filter(item => (resumos.get(item.nome)?.emendas ?? 0) > 0);
     const alvo = lista.length ? lista : DF_REGIOES;
     let indice = 0;
@@ -68,7 +79,7 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false }:
       setDestaque(alvo[indice].nome);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [rotacao, regiao, resumos]);
+  }, [rotacao, tv, regiao, resumos]);
 
   const selecionado = regiao !== 'all' ? regiao : destaque;
   const dadosSelecionados = selecionado ? resumos.get(selecionado) ?? vazio : null;
@@ -82,6 +93,7 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false }:
 
   function mover(nome: string) {
     return (evento: React.PointerEvent) => {
+      if (tv) return;
       const caixa = areaRef.current?.getBoundingClientRect();
       if (!caixa) return;
       setDica({ nome, x: evento.clientX - caixa.left, y: evento.clientY - caixa.top });
@@ -95,7 +107,7 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false }:
     .slice(0, 2) : [];
 
   return <div className="map-shell">
-    <div className="map-canvas" ref={areaRef}>
+    <div className={`map-canvas${tv ? ' tv' : ''}`} ref={areaRef}>
       <div className="map-tools">
         <button onClick={() => setZoom(atual => Math.min(3.5, Number((atual + 0.35).toFixed(2))))} aria-label="Aumentar zoom" title="Zoom +"><Plus size={13}/></button>
         <button onClick={() => setZoom(atual => Math.max(1, Number((atual - 0.35).toFixed(2))))} aria-label="Diminuir zoom" title="Zoom −"><Minus size={13}/></button>
