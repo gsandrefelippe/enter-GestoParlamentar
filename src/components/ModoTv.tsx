@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, CircleDollarSign, FileText, Landmark, Layers
 import MapaDF from '@/components/MapaDF';
 import Ticker from '@/components/Ticker';
 import CenaVoz from '@/components/tv/CenaVoz';
+import DonutExecutivo, { type FatiaDonut } from '@/components/tv/DonutExecutivo';
 import RelogioDigital from '@/components/RelogioDigital';
 import { useCountUp } from '@/hooks/useCountUp';
 import {
@@ -20,6 +21,50 @@ const TOOLTIP = {
   itemStyle: { color: '#FFFFFF' },
   labelStyle: { color: '#FFFFFF', fontWeight: 700 },
 };
+
+const STATUS_FATIAS = [
+  { chave: 'entregue', rotulo: 'Entregues', cor: '#10B981' },
+  { chave: 'execucao', rotulo: 'Em Execução', cor: '#0EA5E9' },
+  { chave: 'empenhada', rotulo: 'Empenhadas', cor: '#D4AF37' },
+  { chave: 'indicada', rotulo: 'Indicadas', cor: '#3B82F6' },
+] as const;
+
+type ChaveStatus = typeof STATUS_FATIAS[number]['chave'];
+
+const EIXOS_REGIONAIS = [
+  { rotulo: 'Vicente Pires / Taguatinga / Águas Claras', cor: '#D4AF37', regioes: ['Vicente Pires', 'Taguatinga', 'Águas Claras'] },
+  { rotulo: 'Ceilândia', cor: '#10B981', regioes: ['Ceilândia'] },
+  { rotulo: 'Samambaia / Santa Maria', cor: '#0EA5E9', regioes: ['Samambaia', 'Santa Maria'] },
+  { rotulo: 'Demais RAs', cor: '#3B82F6', regioes: [] as string[] },
+];
+
+const AREAS_INVESTIMENTO = [
+  { rotulo: 'Infraestrutura', cor: '#10B981', chaves: ['infraestrutura'] },
+  { rotulo: 'Saúde', cor: '#0EA5E9', chaves: ['saude'] },
+  { rotulo: 'Educação / Esporte', cor: '#D4AF37', chaves: ['educacao', 'esporte'] },
+  { rotulo: 'Assistência Social', cor: '#8B5CF6', chaves: ['assistencia social'] },
+];
+
+const normalizar = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const EIXOS_CHAVES = EIXOS_REGIONAIS.slice(0, 3).map(eixo => eixo.regioes.map(normalizar));
+
+function indiceEixoRegional(regiao: string | null) {
+  const alvo = normalizar(regiao ?? '');
+  const indice = EIXOS_CHAVES.findIndex(regioes => regioes.includes(alvo));
+  return indice === -1 ? 3 : indice;
+}
+
+function chaveStatusObra(obra: Obra): ChaveStatus {
+  const etapas = progressoObra(obra);
+  if (etapas[3]) return 'entregue';
+  if (etapas[2]) return 'execucao';
+  if (etapas[1]) return 'empenhada';
+  return 'indicada';
+}
+
+function percentualFatia(valor: number, total: number) {
+  return total > 0 ? Math.round((valor / total) * 100) : 0;
+}
 
 type Props = {
   aoFechar: () => void;
@@ -138,6 +183,94 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
   const progresso = estado.cena === 4 ? progressoVoz : Math.min(100, ((estado.segundos + 1) / DURACOES[estado.cena]) * 100);
   const encerrarVoz = useCallback(() => setEstado({ cena: 0, segundos: 0 }), []);
 
+  const graficos = useMemo(() => {
+    const usarExemplo = obras.length === 0 && demonstrativo;
+    const contagemStatus: Record<ChaveStatus, number> = { entregue: 0, execucao: 0, empenhada: 0, indicada: 0 };
+    const contagemEixo = [0, 0, 0, 0];
+
+    obras.forEach(obra => {
+      contagemStatus[chaveStatusObra(obra)] += 1;
+      contagemEixo[indiceEixoRegional(obra.regiao)] += 1;
+    });
+
+    if (usarExemplo) {
+      contagemStatus.entregue = 9;
+      contagemStatus.execucao = 6;
+      contagemStatus.empenhada = 4;
+      contagemStatus.indicada = 3;
+      contagemEixo.splice(0, 4, 8, 6, 5, 3);
+    }
+
+    const totalStatus = STATUS_FATIAS.reduce((soma, fatia) => soma + contagemStatus[fatia.chave], 0);
+    const totalEixo = contagemEixo.reduce((soma, valor) => soma + valor, 0);
+
+    const investimentos = AREAS_INVESTIMENTO.map(area => ({ ...area, valor: 0 }));
+    let outros = 0;
+    destinacao.forEach(item => {
+      const chave = normalizar(item.area);
+      const alvo = investimentos.find(area => area.chaves.includes(chave));
+      if (alvo) alvo.valor += item.valor;
+      else outros += item.valor;
+    });
+    const totalInvestido = investimentos.reduce((soma, area) => soma + area.valor, 0) + outros;
+
+    const detalheObras = (valor: number) => `${formatarNumero(valor)} ${valor === 1 ? 'obra' : 'obras'}`;
+
+    const fatiasStatus: FatiaDonut[] = STATUS_FATIAS.map(fatia => ({
+      rotulo: fatia.rotulo,
+      valor: contagemStatus[fatia.chave],
+      cor: fatia.cor,
+      percentual: percentualFatia(contagemStatus[fatia.chave], totalStatus),
+      detalhe: detalheObras(contagemStatus[fatia.chave]),
+    }));
+
+    const fatiasInvestimento: FatiaDonut[] = [
+      ...investimentos.map(area => ({
+        rotulo: area.rotulo,
+        valor: area.valor,
+        cor: area.cor,
+        percentual: percentualFatia(area.valor, totalInvestido),
+        detalhe: formatarMoeda(area.valor),
+      })),
+      ...(outros > 0 ? [{ rotulo: 'Outras áreas', valor: outros, cor: '#3B82F6', percentual: percentualFatia(outros, totalInvestido), detalhe: formatarMoeda(outros) }] : []),
+    ];
+
+    const fatiasEixo: FatiaDonut[] = EIXOS_REGIONAIS.map((eixo, indice) => ({
+      rotulo: eixo.rotulo,
+      valor: contagemEixo[indice],
+      cor: eixo.cor,
+      percentual: percentualFatia(contagemEixo[indice], totalEixo),
+      detalhe: detalheObras(contagemEixo[indice]),
+    }));
+
+    return [
+      {
+        titulo: 'Status Geral das Obras',
+        fatias: fatiasStatus,
+        centroValor: totalStatus > 0 ? `${percentualFatia(contagemStatus.entregue, totalStatus)}%` : '—',
+        centroRotulo: 'Concluído',
+        exemplo: usarExemplo,
+        formatar: detalheObras,
+      },
+      {
+        titulo: 'Investimento por Área',
+        fatias: fatiasInvestimento,
+        centroValor: totalInvestido > 0 ? formatarMoeda(totalInvestido) : '—',
+        centroRotulo: 'Total destinado',
+        exemplo: false,
+        formatar: formatarMoeda,
+      },
+      {
+        titulo: 'Concentração por Eixo Regional',
+        fatias: fatiasEixo,
+        centroValor: totalEixo > 0 ? formatarNumero(totalEixo) : '—',
+        centroRotulo: 'Obras',
+        exemplo: usarExemplo,
+        formatar: detalheObras,
+      },
+    ];
+  }, [obras, destinacao, demonstrativo]);
+
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
       <div className="tv-brand">
@@ -217,22 +350,27 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
       </section>}
 
       {estado.cena === 3 && <section className="tv-scene tv-cena tv-cena-4" key="cena-4">
-        {vitrine.map(obra => {
-          const foto = fotoDaObra(obra);
-          return <article className="tv-delivery" key={obra.id}>
-            <div className="tv-delivery-photo">
-              {foto ? <img src={foto} alt={obra.titulo} loading="lazy"/> : <div className="tv-photo-empty"><Landmark size={30}/><span>Sem foto cadastrada</span></div>}
-              {(!obras.length || demonstrativo) && <span className="tv-exemplo">EXEMPLO</span>}
-            </div>
-            <div className="tv-delivery-body">
-              <span className="eyebrow">{obra.area} {obra.regiao ? `• ${obra.regiao}` : ''}</span>
-              <h3>{obra.titulo}</h3>
-              <strong className="tv-delivery-value">{formatarMoeda(obra.valor ?? 0)}</strong>
-              <Segmentos obra={obra}/>
-            </div>
-          </article>;
+        {graficos.map((grafico, indice) => {
+          const obra = vitrine[indice] ?? null;
+          const foto = obra ? fotoDaObra(obra) : null;
+          return <div className="tv-col" key={obra ? obra.id : `slot-${indice}`}>
+            {obra ? <article className="tv-delivery">
+              <div className="tv-delivery-photo">
+                {foto ? <img src={foto} alt={obra.titulo} loading="lazy"/> : <div className="tv-photo-empty"><Landmark size={30}/><span>Sem foto cadastrada</span></div>}
+                {(!obras.length || demonstrativo) && <span className="tv-exemplo">EXEMPLO</span>}
+              </div>
+              <div className="tv-delivery-body">
+                <span className="eyebrow">{obra.area} {obra.regiao ? `• ${obra.regiao}` : ''}</span>
+                <h3>{obra.titulo}</h3>
+                <strong className="tv-delivery-value">{formatarMoeda(obra.valor ?? 0)}</strong>
+                <Segmentos obra={obra}/>
+              </div>
+            </article> : <article className="tv-delivery tv-delivery-vazio">
+              <div className="tv-photo-empty"><Landmark size={30}/><span>Sem entrega cadastrada</span></div>
+            </article>}
+            <DonutExecutivo {...grafico} atraso={indice * 120}/>
+          </div>;
         })}
-        {vitrine.length === 0 && <p className="tv-empty">Nenhuma emenda cadastrada.</p>}
       </section>}
 
       {estado.cena === 4 && <section className="tv-scene tv-cena tv-cena-5" key="cena-5">
