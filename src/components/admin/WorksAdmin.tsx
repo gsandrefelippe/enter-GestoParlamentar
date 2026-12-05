@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CheckCircle2, ImagePlus, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { enviarImagem } from '@/lib/mandate-api';
-import { AREAS, FASES, REGIOES_DF, type Obra } from '@/lib/mandate';
+import { AREAS, FASES, REGIOES_DF, STATUS_EMENDA, type Obra } from '@/lib/mandate';
 
 export default function WorksAdmin({ obras, onSaved }: { obras: Obra[]; onSaved: () => void }) {
   const [titulo, setTitulo] = useState('');
@@ -10,6 +10,8 @@ export default function WorksAdmin({ obras, onSaved }: { obras: Obra[]; onSaved:
   const [localidade, setLocalidade] = useState('');
   const [regiao, setRegiao] = useState(REGIOES_DF[0]);
   const [valor, setValor] = useState('');
+  const [responsavel, setResponsavel] = useState('');
+  const [status, setStatus] = useState<string>('em_execucao');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const [ok, setOk] = useState('');
@@ -29,10 +31,12 @@ export default function WorksAdmin({ obras, onSaved }: { obras: Obra[]; onSaved:
       localidade: localidade.trim() || null,
       regiao,
       valor: valor ? Number(valor.replace(/\./g, '').replace(',', '.')) : null,
+      responsavel: responsavel.trim() || null,
+      status,
     });
     setSalvando(false);
     if (error) { setErro('Não foi possível cadastrar a obra.'); return; }
-    setTitulo(''); setLocalidade(''); setValor('');
+    setTitulo(''); setLocalidade(''); setValor(''); setResponsavel('');
     setOk('Obra cadastrada. Agora envie as fotos das quatro fases.');
     onSaved();
   }
@@ -66,6 +70,8 @@ export default function WorksAdmin({ obras, onSaved }: { obras: Obra[]; onSaved:
         <label>Região administrativa<select value={regiao} onChange={e => setRegiao(e.target.value)}>{REGIOES_DF.map(item => <option key={item}>{item}</option>)}</select></label>
         <label>Localidade<input value={localidade} onChange={e => setLocalidade(e.target.value)} placeholder="Bairro ou endereço"/></label>
         <label>Valor da emenda (R$)<input value={valor} onChange={e => setValor(e.target.value)} inputMode="decimal" placeholder="500000,00"/></label>
+        <label>Equipe / responsável<input value={responsavel} onChange={e => setResponsavel(e.target.value)} placeholder="Ex.: Assessoria de Saúde"/></label>
+        <label>Status<select value={status} onChange={e => setStatus(e.target.value)}>{STATUS_EMENDA.map(item => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}</select></label>
       </div>
       {erro && <div className="admin-error" role="alert">{erro}</div>}
       {ok && <div className="admin-ok"><CheckCircle2 size={15}/> {ok}</div>}

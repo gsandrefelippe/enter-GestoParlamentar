@@ -1,0 +1,5 @@
+REVOKE SELECT ON public.versoes_painel FROM anon;
+ALTER POLICY "leitura publica versoes" ON public.versoes_painel TO authenticated USING (public.eh_master_mandato());
+CREATE OR REPLACE FUNCTION public.versao_publica() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT jsonb_build_object('id', v.id, 'ano', v.ano, 'semana', v.semana, 'rotulo', v.rotulo, 'conteudo', v.conteudo, 'criado_em', v.criado_em) FROM public.painel_publicacao p JOIN public.versoes_painel v ON v.id = p.versao_ativa_id WHERE p.id = true $$;
+REVOKE ALL ON FUNCTION public.versao_publica() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.versao_publica() TO anon, authenticated;

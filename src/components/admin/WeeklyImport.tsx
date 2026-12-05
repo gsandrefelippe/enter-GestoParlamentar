@@ -3,9 +3,9 @@ import { AlertCircle, CheckCircle2, Download, RefreshCw, Upload } from 'lucide-r
 import { supabase } from '@/integrations/supabase/client';
 import { formatarData, linhaParaRegistro, modeloCsv, parseCsv, type LinhaImportada } from '@/lib/mandate';
 
-type Props = { onSaved: () => void; ultimaAtualizacao: string | null };
+type Props = { onSaved: () => void; ultimaAtualizacao: string | null; versaoPublicada?: string | null };
 
-export default function WeeklyImport({ onSaved, ultimaAtualizacao }: Props) {
+export default function WeeklyImport({ onSaved, ultimaAtualizacao, versaoPublicada }: Props) {
   const [linhas, setLinhas] = useState<LinhaImportada[]>([]);
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erros, setErros] = useState<string[]>([]);
@@ -67,6 +67,7 @@ export default function WeeklyImport({ onSaved, ultimaAtualizacao }: Props) {
   return <div className="admin-tab">
     <div className="admin-row"><div><h3>Atualização semanal</h3><p>Envie um único CSV para atualizar indicadores, produção, plenário e destinação das emendas.</p></div><button className="ghost-button" onClick={baixarModelo}><Download size={14}/> Baixar modelo</button></div>
     <div className="admin-meta"><span>Última atualização em: <strong>{ultimaAtualizacao ? formatarData(ultimaAtualizacao) : 'nenhuma importação concluída'}</strong></span></div>
+    {versaoPublicada && <div className="admin-warn-box"><p><strong>Atenção:</strong> o painel público exibe a versão {versaoPublicada}. A planilha atualiza os dados-base, mas não altera a semana publicada até você ativar outra versão na linha do tempo.</p></div>}
     <label className="upload-zone"><Upload size={20}/><strong>Selecionar arquivo CSV</strong><span>Colunas: semana, regiao, secao, serie, mes, valor</span><input type="file" accept=".csv,text/csv" onChange={selecionar}/></label>
     {erros.length > 0 && <div className="admin-error-box" role="alert"><AlertCircle size={15}/><div>{erros.map(item => <p key={item}>{item}</p>)}</div></div>}
     {avisos.length > 0 && <div className="admin-warn-box">{avisos.map(item => <p key={item}>{item}</p>)}</div>}

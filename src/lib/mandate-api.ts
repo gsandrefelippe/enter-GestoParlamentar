@@ -69,3 +69,21 @@ export async function chamarEquipe<T = Record<string, unknown>>(corpo: Record<st
   if (!resposta.ok) throw new Error(typeof resultado.error === 'string' ? resultado.error : 'Não foi possível concluir a operação.');
   return resultado as T;
 }
+
+export async function chamarIA<T = Record<string, unknown>>(corpo: Record<string, unknown>): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
+  const resposta = await fetch(`${SUPABASE_URL}/functions/v1/mandato-ia`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+    },
+    body: JSON.stringify(corpo),
+  });
+  const resultado = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(typeof resultado.error === 'string' ? resultado.error : 'Não foi possível concluir a operação.');
+  return resultado as T;
+}

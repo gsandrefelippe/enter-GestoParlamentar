@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
-import { CalendarClock, Film, HardHat, KeyRound, LockKeyhole, LogOut, ShieldCheck, Users, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BrainCircuit, CalendarClock, Film, HardHat, History, KeyRound, LockKeyhole, LogOut, ShieldCheck, Users, X } from 'lucide-react';
 import { formatarData, type Obra, type Recorte } from '@/lib/mandate';
 import { ativarMestre as ativarPrimeiroAcesso, chamarEquipe, estadoAcesso } from '@/lib/mandate-api';
+import { supabase } from '@/integrations/supabase/client';
 import { useMandateSession } from '@/hooks/useMandateSession';
 import WeeklyImport from '@/components/admin/WeeklyImport';
 import ClipsAdmin from '@/components/admin/ClipsAdmin';
 import WorksAdmin from '@/components/admin/WorksAdmin';
 import TeamAdmin from '@/components/admin/TeamAdmin';
+import RelatoriosIA from '@/components/admin/RelatoriosIA';
+import VersoesAdmin from '@/components/admin/VersoesAdmin';
 
-type Props = { recortes: Recorte[]; obras: Obra[]; ultimaAtualizacao: string | null; onSaved: () => void };
-type Aba = 'dados' | 'recortes' | 'obras' | 'equipe';
+type Props = { recortes: Recorte[]; obras: Obra[]; ultimaAtualizacao: string | null; versaoAtiva?: { id: string; ano: number; semana: number; rotulo: string; criado_em: string } | null; onSaved: () => void };
+type Aba = 'dados' | 'recortes' | 'obras' | 'relatorios' | 'versoes' | 'equipe';
 
-export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSaved }: Props) {
+export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, onSaved }: Props) {
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<Aba>('dados');
   const [estado, setEstado] = useState<{ temMaster: boolean; bootstrap: boolean } | null>(null);
@@ -22,6 +25,37 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSav
   const [ocupado, setOcupado] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const { session, acesso, carregando, erro, entrar, sair } = useMandateSession();
+  const [adminObras, setAdminObras] = useState<Obra[] | null>(null);
+  const [adminRecortes, setAdminRecortes] = useState<Recorte[] | null>(null);
+
+  const carregarAdmin = useCallback(async () => {
+    const [discursos, emendas] = await Promise.all([
+      supabase.from('recortes_discursos').select('*').order('criado_em', { ascending: true }),
+      supabase.from('emendas_destinadas').select('id, titulo, area, localidade, regiao, valor, responsavel, status, obras_etapas(etapa, imagem_url)').order('criado_em', { ascending: false }),
+    ]);
+    if (!discursos.error) setAdminRecortes((discursos.data as Recorte[] | null) ?? []);
+    if (!emendas.error) {
+      setAdminObras((emendas.data ?? []).map(item => ({
+        id: item.id,
+        titulo: item.titulo,
+        area: item.area,
+        localidade: item.localidade,
+        regiao: item.regiao,
+        valor: item.valor,
+        responsavel: item.responsavel,
+        status: item.status,
+        etapas: ((item.obras_etapas ?? []) as { etapa: number; imagem_url: string | null }[]).sort((a, b) => a.etapa - b.etapa),
+      })));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (aberto && session) void carregarAdmin();
+  }, [aberto, session, carregarAdmin]);
+
+  const obrasAdmin = adminObras ?? obras;
+  const recortesAdmin = adminRecortes ?? recortes;
+  const atualizar = () => { void carregarAdmin(); onSaved(); };
 
   useEffect(() => {
     if (!aberto || session) return;
@@ -102,12 +136,16 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, onSav
               <button className={aba === 'dados' ? 'active' : ''} onClick={() => setAba('dados')}><CalendarClock size={14}/> Atualização semanal</button>
               <button className={aba === 'recortes' ? 'active' : ''} onClick={() => setAba('recortes')}><Film size={14}/> Recortes</button>
               <button className={aba === 'obras' ? 'active' : ''} onClick={() => setAba('obras')}><HardHat size={14}/> Obras e fotos</button>
+              {acesso.perfil === 'master' && <button className={aba === 'relatorios' ? 'active' : ''} onClick={() => setAba('relatorios')}><BrainCircuit size={14}/> Relatórios com IA</button>}
+              {acesso.perfil === 'master' && <button className={aba === 'versoes' ? 'active' : ''} onClick={() => setAba('versoes')}><History size={14}/> Atualização por IA & Linha do tempo</button>}
               {acesso.perfil === 'master' && <button className={aba === 'equipe' ? 'active' : ''} onClick={() => setAba('equipe')}><Users size={14}/> Gestão de acessos e equipe</button>}
             </nav>
             <div className="admin-body">
-              {aba === 'dados' && <WeeklyImport onSaved={onSaved} ultimaAtualizacao={ultimaAtualizacao}/>}
-              {aba === 'recortes' && <ClipsAdmin recortes={recortes} onSaved={onSaved}/>}
-              {aba === 'obras' && <WorksAdmin obras={obras} onSaved={onSaved}/>}
+              {aba === 'dados' && <WeeklyImport onSaved={onSaved} ultimaAtualizacao={ultimaAtualizacao} versaoPublicada={versaoAtiva?.rotulo ?? null}/>}
+              {aba === 'recortes' && <ClipsAdmin recortes={recortesAdmin} onSaved={atualizar}/>}
+              {aba === 'obras' && <WorksAdmin obras={obrasAdmin} onSaved={atualizar}/>}
+              {aba === 'relatorios' && acesso.perfil === 'master' && <RelatoriosIA obras={obrasAdmin}/>}
+              {aba === 'versoes' && acesso.perfil === 'master' && <VersoesAdmin obras={obrasAdmin} recortes={recortesAdmin} onSaved={atualizar}/>}
               {aba === 'equipe' && acesso.perfil === 'master' && <TeamAdmin/>}
             </div>
           </>}

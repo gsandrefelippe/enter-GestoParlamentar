@@ -47,8 +47,20 @@ export type Obra = {
   localidade: string | null;
   regiao: string | null;
   valor: number | null;
+  responsavel?: string | null;
+  status?: string | null;
   etapas: { etapa: number; imagem_url: string | null }[];
 };
+
+export const STATUS_EMENDA = [
+  { valor: 'planejada', rotulo: 'Planejada' },
+  { valor: 'em_execucao', rotulo: 'Em execução' },
+  { valor: 'concluida', rotulo: 'Concluída' },
+] as const;
+
+export function rotuloStatus(valor: string | null | undefined) {
+  return STATUS_EMENDA.find(item => item.valor === valor)?.rotulo ?? 'Não informado';
+}
 
 export type EmendaOpcao = Omit<Obra, 'etapas'>;
 
@@ -112,6 +124,13 @@ export function formatarData(iso: string | null | undefined) {
   const data = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(data.getTime())) return '—';
   return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+export function formatarDataHora(iso: string | null | undefined) {
+  if (!iso) return '—';
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return '—';
+  return data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function variacao(atual: number, anterior: number | undefined) {

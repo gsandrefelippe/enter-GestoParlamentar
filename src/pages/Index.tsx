@@ -35,7 +35,7 @@ function Empty({ text = 'Nenhum dado disponível para esta seleção.' }: { text
 }
 
 const Index = () => {
-  const { rows, recortes, obras, carregando, erro, recarregar } = useMandatoData();
+  const { rows, recortes, obras, versaoAtiva, carregando, erro, recarregar } = useMandatoData();
   const [regiao, setRegiao] = useState('all');
   const [semanaEscolhida, setSemanaEscolhida] = useState('');
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -44,8 +44,8 @@ const Index = () => {
   const [obraId, setObraId] = useState('');
   const [video, setVideo] = useState<Recorte | null>(null);
 
-  const base = useMemo<Atualizacao[]>(() => (rows.length ? rows : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows]);
-  const demonstrativo = rows.length === 0;
+  const base = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
+  const demonstrativo = !versaoAtiva && rows.length === 0;
   const semanas = useMemo(() => [...new Set(base.map(item => item.semana))].sort().reverse(), [base]);
   const semana = semanas.includes(semanaEscolhida) ? semanaEscolhida : semanas[0];
   const regioes = useMemo(() => [...new Set([...REGIOES_DF, ...base.map(item => item.regiao).filter(item => item !== 'Todas')])].sort((a, b) => a.localeCompare(b, 'pt-BR')), [base]);
@@ -102,7 +102,7 @@ const Index = () => {
         <div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div>
         <div className="header-actions">
           <div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div>
-          <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} onSaved={() => void recarregar()}/>
+          <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} onSaved={() => void recarregar()}/>
         </div>
       </div>
     </header>
@@ -116,8 +116,10 @@ const Index = () => {
         </div>
         <div className="filters">
           <label><span>PERÍODO / SEMANA</span><div className="select-wrap"><CalendarDays size={15}/>
-            <select value={semana} onChange={evento => setSemanaEscolhida(evento.target.value)}>
-              {semanas.map(item => <option key={item} value={item}>{formatarData(item)}</option>)}
+            <select value={semana ?? ''} onChange={evento => setSemanaEscolhida(evento.target.value)}>
+              {semanas.length === 0
+                ? <option value="">Sem registro</option>
+                : semanas.map(item => <option key={item} value={item}>{versaoAtiva ? `${versaoAtiva.rotulo} · ${formatarData(item)}` : formatarData(item)}</option>)}
             </select><ChevronDown size={14}/></div></label>
           <label><span>REGIÃO ADMINISTRATIVA</span><div className="select-wrap"><MapPin size={15}/>
             <select value={regiao} onChange={evento => setRegiao(evento.target.value)}>
@@ -131,8 +133,10 @@ const Index = () => {
         {demonstrativo ? <Sparkles size={14}/> : <Landmark size={14}/>}
         <span>{demonstrativo
           ? <><strong>Dados demonstrativos.</strong> Os números abaixo são exemplos e ainda não foram substituídos por dados do gabinete.</>
-          : <><strong>Dados do gabinete.</strong> Última atualização em {formatarData(ultimaAtualizacao)}.</>}</span>
-        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'VISÃO DE EXEMPLO' : 'ATUALIZADO'}</span>
+          : versaoAtiva
+            ? <><strong>Versão ativa: {versaoAtiva.rotulo}.</strong> Publicada em {formatarData(versaoAtiva.criado_em)}. Semanas anteriores continuam salvas na linha do tempo.</>
+            : <><strong>Dados do gabinete.</strong> Última atualização em {formatarData(ultimaAtualizacao)}.</>}</span>
+        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'VISÃO DE EXEMPLO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
       </div>
       {erro && <div className="panel-error">{erro} A exibição continua com os dados de exemplo.</div>}
 
@@ -274,7 +278,7 @@ const Index = () => {
       <footer className="footer">
         <div><Crest/><span><strong>PAINEL DO MANDATO</strong><small>Gabinete Parlamentar • Deputado Daniel de Castro</small></span></div>
         <p>Transparência, trabalho e compromisso com o DF.</p>
-        <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'DADOS DEMONSTRATIVOS' : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
+        <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'DADOS DEMONSTRATIVOS' : versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
       </footer>
     </main>
 

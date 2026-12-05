@@ -3560,6 +3560,7 @@ export type Database = {
     Functions: {
       eh_admin_mandato: { Args: never; Returns: boolean }
       eh_master_mandato: { Args: never; Returns: boolean }
+      versao_publica: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never
@@ -3948,6 +3949,39 @@ export type Database = {
         Relationships: []
       }
       messages_2026_12_07: {
+        Row: {
+          event: string | null
+          extension: string
+          id: string
+          inserted_at: string
+          payload: Json | null
+          private: boolean | null
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          event?: string | null
+          extension: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          event?: string | null
+          extension?: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages_2026_12_08: {
         Row: {
           event: string | null
           extension: string
