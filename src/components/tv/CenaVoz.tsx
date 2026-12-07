@@ -30,7 +30,7 @@ function escolherItem(discursos: DiscursoTema[], temas: TemaDiscurso[], historic
   return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
 }
 
-const LIMITE = 30;
+const LIMITE = 45;
 
 export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
@@ -101,6 +101,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
           ? <>
               <iframe
                 key={chaveIframe}
+                className="w-full h-full"
                 src={fonteIframe}
                 title={legenda}
                 allow="autoplay; encrypted-media; fullscreen"
