@@ -318,7 +318,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         <span className="tv-brand-sub">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
       </div>
     </header>
-    <div className="tv-progress"><i style={{ width: `${progresso}%` }}/></div>
+    <div className={`tv-progress${estado.cena === 4 ? ' tv-progress-voz' : ''}${estado.cena === 4 && pausado ? ' tv-progress-pausado' : ''}`}><i style={estado.cena === 4 ? undefined : { width: `${progresso}%` }}/></div>
 
     <main className="tv-stage">
       <div className="tv-scene-title">{CENAS[estado.cena]}</div>

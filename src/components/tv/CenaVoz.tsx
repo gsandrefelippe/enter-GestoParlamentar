@@ -30,7 +30,7 @@ function escolherItem(discursos: DiscursoTema[], temas: TemaDiscurso[], historic
   return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
 }
 
-const LIMITE = 18;
+const LIMITE = 30;
 
 export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
@@ -67,22 +67,19 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const videoId = videoAtual ? idYoutube(videoAtual.youtube_url) : null;
   const legenda = videoAtual?.titulo ?? 'Pronunciamento em destaque';
   const marcas = (() => {
-    if (!videoAtual?.youtube_url) return { inicio: 0, fim: 18 };
+    if (!videoAtual?.youtube_url) return { inicio: 0 };
     try {
       const alvo = new URL(videoAtual.youtube_url);
-      return {
-        inicio: Number(alvo.searchParams.get('start') ?? alvo.searchParams.get('t')?.replace(/s$/, '') ?? 0) || 0,
-        fim: Number(alvo.searchParams.get('end') ?? 18) || 18,
-      };
+      return { inicio: Number(alvo.searchParams.get('start') ?? alvo.searchParams.get('t')?.replace(/s$/, '') ?? 0) || 0 };
     } catch {
-      return { inicio: 0, fim: 18 };
+      return { inicio: 0 };
     }
   })();
   const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
   const temasFundo = temasComVideo.length ? temasComVideo : temas;
   const chaveIframe = videoAtual ? `${videoAtual.id}-${slot}` : undefined;
   const fonteIframe = videoId
-    ? `https://www.youtube.com/embed/${videoId}?start=${marcas.inicio}&end=${marcas.fim}&autoplay=1&mute=0&playsinline=1&rel=0&controls=0&modestbranding=1`
+    ? `https://www.youtube.com/embed/${videoId}?start=${marcas.inicio}&end=${marcas.inicio + LIMITE}&autoplay=1&mute=0&playsinline=1&rel=0&controls=0&modestbranding=1`
     : '';
 
   return <div className="tv-voz-scena">
