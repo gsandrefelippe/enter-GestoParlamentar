@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import TemaIcone from '@/components/TemaIcone';
 import { idYoutube, type DiscursoTema, type TemaDiscurso } from '@/lib/mandate';
 
@@ -24,6 +25,7 @@ type YTPlayer = {
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getPlayerState: () => number;
+  isMuted: () => boolean;
 };
 
 type YTEvent = { target: YTPlayer; data: number };
@@ -91,6 +93,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const [slot, setSlot] = useState<1 | 2>(1);
   const [item, setItem] = useState<Item | null>(() => escolherItem(discursos, temas, historico));
   const [decorrido, setDecorrido] = useState(0);
+  const [somAtivo, setSomAtivo] = useState(false);
   const transicao = useRef(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -98,8 +101,6 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const montado = useRef(true);
   const criacaoTentada = useRef(false);
   const videoCarregado = useRef('');
-  const audioFallback = useRef(false);
-  const somRestaurado = useRef(false);
   const corteArmado = useRef(false);
   const timers = useRef<number[]>([]);
   const avancarRef = useRef<() => void>(() => undefined);
@@ -181,41 +182,41 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
   const temasFundo = temasComVideo.length ? temasComVideo : temas;
 
-  const restaurarSom = useCallback((player: YTPlayer) => {
-    if (!audioFallback.current || somRestaurado.current) return;
-    somRestaurado.current = true;
-    agendar(() => {
-      if (!montado.current) return;
-      try {
-        player.unMute();
-        player.setVolume(100);
-      } catch { /* player removido */ }
-    }, 200);
-  }, [agendar]);
-
-  const iniciarComAudio = useCallback((player: YTPlayer) => {
-    audioFallback.current = false;
-    somRestaurado.current = false;
-    corteArmado.current = false;
+  const ligarSom = useCallback((player: YTPlayer) => {
     try {
       player.unMute();
       player.setVolume(100);
-      player.playVideo();
-    } catch { /* player ainda carregando */ }
+      setSomAtivo(!player.isMuted());
+    } catch {
+      setSomAtivo(false);
+    }
+  }, []);
+
+  const verificarSom = useCallback((player: YTPlayer) => {
     agendar(() => {
       if (!montado.current) return;
       try {
-        const estado = player.getPlayerState();
-        if (estado !== 1 && estado !== 3) {
-          audioFallback.current = true;
-          somRestaurado.current = false;
-          player.mute();
-          player.playVideo();
+        if (player.isMuted()) {
+          player.unMute();
+          player.setVolume(100);
         }
-      } catch { /* player removido */ }
-    }, 250);
-    agendar(() => { corteArmado.current = true; }, 500);
+        setSomAtivo(!player.isMuted());
+      } catch {
+        setSomAtivo(false);
+      }
+    }, 400);
   }, [agendar]);
+
+  const iniciarVideo = useCallback((player: YTPlayer) => {
+    corteArmado.current = false;
+    setSomAtivo(false);
+    try {
+      player.mute();
+      player.playVideo();
+    } catch { /* player ainda carregando */ }
+    agendar(() => { corteArmado.current = true; }, 500);
+    verificarSom(player);
+  }, [agendar, verificarSom]);
 
   useEffect(() => {
     if (!videoId || !hostRef.current || playerRef.current || criacaoTentada.current) return;
@@ -250,11 +251,14 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
             playerRef.current = evento.target;
             videoCarregado.current = chave;
             evento.target.seekTo(marcas.inicio, true);
-            iniciarComAudio(evento.target);
+            iniciarVideo(evento.target);
           },
           onStateChange: evento => {
             if (evento.data === 0) avancarRef.current();
-            if (evento.data === 1) restaurarSom(evento.target);
+            if (evento.data === 1) {
+              ligarSom(evento.target);
+              verificarSom(evento.target);
+            }
           },
         },
       });
@@ -262,7 +266,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     }).catch(() => {
       criacaoTentada.current = false;
     });
-  }, [videoId, marcas.inicio, marcas.fim, agendar, iniciarComAudio, restaurarSom]);
+  }, [videoId, marcas.inicio, marcas.fim, iniciarVideo, ligarSom, verificarSom]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -272,9 +276,9 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     videoCarregado.current = chave;
     try {
       player.loadVideoById({ videoId, startSeconds: marcas.inicio, endSeconds: marcas.fim });
-      iniciarComAudio(player);
+      iniciarVideo(player);
     } catch { /* player ainda carregando */ }
-  }, [videoId, marcas.inicio, marcas.fim, iniciarComAudio]);
+  }, [videoId, marcas.inicio, marcas.fim, iniciarVideo]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -291,16 +295,16 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
       try {
         const estado = player.getPlayerState();
         if (estado === 2 || estado === -1 || estado === 5) {
-          audioFallback.current = true;
+          setSomAtivo(false);
           player.mute();
           player.playVideo();
+          verificarSom(player);
         }
-        if (estado === 1) restaurarSom(player);
         if (corteArmado.current && player.getCurrentTime() >= marcas.fim) avancarRef.current();
       } catch { /* player removido */ }
     }, 500);
     return () => window.clearInterval(id);
-  }, [marcas.fim, restaurarSom]);
+  }, [marcas.fim, verificarSom]);
 
   return <div className="tv-voz-scena">
     <div className="tv-voz-fundo" aria-hidden="true">
@@ -318,7 +322,10 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     <article className="tv-voz-palco">
       <div className="tv-voz-midia">
         {videoId
-          ? <div className="tv-voz-youtube" ref={hostRef}/>
+          ? <>
+              <div className="tv-voz-youtube" ref={hostRef}/>
+              {somAtivo && <span className="tv-voz-som-ativo" aria-label="Som ativo"><Volume2 size={13}/> Som ativo</span>}
+            </>
           : <div className="tv-voz-espera">
               <TemaIcone icone={tema?.icone ?? 'landmark'} size={46}/>
               <strong>Espaço Oficial</strong>
