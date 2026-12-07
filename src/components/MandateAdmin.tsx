@@ -15,6 +15,7 @@ import InteligenciaEleitoral from '@/components/admin/InteligenciaEleitoral';
 import BasesComunitarias from '@/components/admin/BasesComunitarias';
 import DiscursosAdmin from '@/components/admin/DiscursosAdmin';
 import VersoesAdmin from '@/components/admin/VersoesAdmin';
+import AdminWorkspace from '@/components/admin/AdminWorkspace';
 
 type Props = {
   recortes: Recorte[];
@@ -26,10 +27,11 @@ type Props = {
   onSaved: () => void;
   gatilhoVisivel?: boolean;
   solicitarLogin?: number;
+  onIniciarTv?: () => void;
 };
 type Aba = 'dados' | 'recortes' | 'obras' | 'discursos' | 'relatorios' | 'versoes' | 'eleitoral' | 'bases' | 'equipe';
 
-export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved, gatilhoVisivel = true, solicitarLogin = 0 }: Props) {
+export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved, gatilhoVisivel = true, solicitarLogin = 0, onIniciarTv }: Props) {
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<Aba>('dados');
   const [estado, setEstado] = useState<{ temMaster: boolean; bootstrap: boolean } | null>(null);
@@ -121,8 +123,9 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
   const mostrarSetup = !session && estado && !estado.temMaster;
 
   const rotuloPerfil = !acesso ? 'sem autorização' : acesso.perfil === 'master' ? 'Administrador Mestre' : acesso.perfil === 'editor' ? 'Editor' : 'Membro · Visualizador';
+  const workspaceAtivo = aberto && Boolean(session) && acesso?.perfil === 'master' && Boolean(acesso?.ativo);
 
-  const janela = aberto ? createPortal(<div className="admin-overlay" onClick={() => setAberto(false)}>
+  const janela = aberto && !workspaceAtivo ? createPortal(<div className="admin-overlay" onClick={() => setAberto(false)}>
       <div className={`admin-shell ${session ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="admin-title" onClick={evento => evento.stopPropagation()}>
         <button className="close-modal" aria-label="Fechar" onClick={() => setAberto(false)}><X size={20}/></button>
         <div className="admin-shell-head">
@@ -204,5 +207,6 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
       {session ? <UserRound size={14}/> : <LogIn size={14}/>} {session ? 'Minha conta' : 'Entrar'}
     </button>}
     {janela}
+    {workspaceAtivo && acesso && createPortal(<AdminWorkspace acesso={acesso} versaoAtiva={versaoAtiva} ultimaAtualizacao={ultimaAtualizacao} obras={obrasAdmin} totalObrasVersao={obras.length} recortes={recortesAdmin} onSaved={atualizar} onClose={() => setAberto(false)} onSair={() => { void sair(); setAberto(false); }} onIniciarTv={() => onIniciarTv?.()}/>, document.body)}
   </>;
 }

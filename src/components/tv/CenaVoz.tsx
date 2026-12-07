@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import TemaIcone from '@/components/TemaIcone';
 import { idYoutube, type DiscursoTema, type TemaDiscurso } from '@/lib/mandate';
 
@@ -18,6 +19,7 @@ const LIMITE = 18;
 export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
   const [item, setItem] = useState<Item | null>(null);
+  const [mudo, setMudo] = useState(true);
   const [decorrido, setDecorrido] = useState(0);
   const transicao = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -38,6 +40,8 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     const lista = candidatos.length ? candidatos : temas;
     return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
   }, [discursos, temas, historico]);
+
+  useEffect(() => { mudoRef.current = mudo; }, [mudo]);
 
   useEffect(() => {
     setItem(escolher(null, null));
@@ -86,7 +90,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
       try {
         const dados = JSON.parse(evento.data);
         if (dados.event === 'onStateChange' && dados.info === 0) avancar();
-        if (dados.event === 'onReady') enviar('playVideo');
+        if (dados.event === 'onReady') { enviar('playVideo'); enviar(mudoRef.current ? 'mute' : 'unMute'); }
       } catch {
         return;
       }
@@ -95,6 +99,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     const aquecer = window.setTimeout(() => {
       iframeRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), 'https://www.youtube.com');
       enviar('playVideo');
+      enviar(mudoRef.current ? 'mute' : 'unMute');
     }, 900);
     return () => {
       window.removeEventListener('message', aoReceber);
@@ -106,6 +111,11 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     if (item?.tipo !== 'video') return;
     enviar(pausado ? 'pauseVideo' : 'playVideo');
   }, [pausado, item, enviar]);
+
+  useEffect(() => {
+    if (item?.tipo !== 'video') return;
+    enviar(mudo ? 'mute' : 'unMute');
+  }, [mudo, item, enviar]);
 
   const videoId = item?.tipo === 'video' ? idYoutube(item.video?.youtube_url) : null;
   const tema = item?.tema ?? null;
@@ -121,7 +131,9 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   })();
   const parametros = new URLSearchParams({
     autoplay: '1',
+    mute: '1',
     rel: '0',
+    controls: '0',
     modestbranding: '1',
     playsinline: '1',
     enablejsapi: '1',
@@ -146,13 +158,19 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     <article className="tv-voz-palco" key={`${slot}-${videoId ?? tema?.id ?? 'placeholder'}`}>
       <div className="tv-voz-midia">
         {videoId
-          ? <iframe
-              ref={iframeRef}
-              src={`https://www.youtube.com/embed/${videoId}?${parametros.toString()}`}
-              title={legenda}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+          ? <>
+              <iframe
+                ref={iframeRef}
+                src={`https://www.youtube.com/embed/${videoId}?${parametros.toString()}`}
+                title={legenda}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+              <button type="button" className="tv-voz-audio" onClick={() => setMudo(valor => !valor)} aria-pressed={!mudo}>
+                {mudo ? <VolumeX size={16}/> : <Volume2 size={16}/>}
+                <span>{mudo ? 'Ativar Som' : 'Silenciar'}</span>
+              </button>
+            </>
           : <div className="tv-voz-espera">
               <TemaIcone icone={tema?.icone ?? 'landmark'} size={46}/>
               <strong>Espaço Oficial</strong>

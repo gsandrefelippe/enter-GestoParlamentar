@@ -86,7 +86,8 @@ export default function TeamAdmin() {
   return <div className="admin-tab">
     <h3>Gestão de acessos e equipe</h3>
     <p className="admin-sub">Somente o Administrador Mestre cria, desativa, redefine senhas e exclui contas.</p>
-    <form className="admin-form compact" onSubmit={criar}>
+    <button type="button" className="admin-new-member" onClick={() => { setPerfil('visualizador'); document.getElementById('novo-membro-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}><UserPlus size={15}/> + Novo Membro (Apenas Visualização)</button>
+    <form id="novo-membro-form" className="admin-form compact" onSubmit={criar}>
       <div className="form-grid-2">
         <label>Nome completo<input value={nome} onChange={e => setNome(e.target.value)} required minLength={3}/></label>
         <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} required/></label>

@@ -197,7 +197,7 @@ const Index = () => {
         </div>
       </div>
     </header>
-    <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()} gatilhoVisivel={false} solicitarLogin={loginsSolicitados}/>
+    <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()} gatilhoVisivel={false} solicitarLogin={loginsSolicitados} onIniciarTv={entrarApresentacao}/>
     {acoesSecretas && <div className="acoes-ocultas" role="group" aria-label="Ações do painel">
       <button onClick={entrarApresentacao}><MonitorPlay size={13}/> Modo TV</button>
       <button onClick={abrirLogin}><LogIn size={13}/> Entrar</button>
