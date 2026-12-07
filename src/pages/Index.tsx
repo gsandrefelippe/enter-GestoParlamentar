@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, MapPinned, MapPin, Mic2, MonitorPlay, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, LogIn, MapPinned, MapPin, Mic2, MonitorPlay, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
 import MandateAdmin from '@/components/MandateAdmin';
 import KpiCard from '@/components/KpiCard';
 import ModoTv from '@/components/ModoTv';
 import Ticker from '@/components/Ticker';
 import DiscursosTemas from '@/components/DiscursosTemas';
-import RelogioDigital from '@/components/RelogioDigital';
 import MapaDF from '@/components/MapaDF';
 import { useMandatoData } from '@/hooks/useMandatoData';
 import {
@@ -51,6 +50,9 @@ const Index = () => {
   const [video, setVideo] = useState<Recorte | null>(null);
   const [apresentacao, setApresentacao] = useState(false);
   const [modoTotal, setModoTotal] = useState(false);
+  const [acoesSecretas, setAcoesSecretas] = useState(false);
+  const [loginsSolicitados, setLoginsSolicitados] = useState(0);
+  const timerAcoes = useRef<number | null>(null);
 
   const fonteSemana = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
   const usandoAcumulado = modoTotal && Boolean(acumulado);
@@ -100,10 +102,39 @@ const Index = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   }
 
-  function entrarApresentacao() {
+  const entrarApresentacao = useCallback(() => {
+    setAcoesSecretas(false);
     setApresentacao(true);
     if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
-  }
+  }, []);
+
+  const abrirLogin = useCallback(() => {
+    setAcoesSecretas(false);
+    setLoginsSolicitados(valor => valor + 1);
+  }, []);
+
+  const revelarAcoes = useCallback(() => {
+    setAcoesSecretas(true);
+    if (timerAcoes.current) window.clearTimeout(timerAcoes.current);
+    timerAcoes.current = window.setTimeout(() => setAcoesSecretas(false), 10000);
+  }, []);
+
+  useEffect(() => () => {
+    if (timerAcoes.current) window.clearTimeout(timerAcoes.current);
+  }, []);
+
+  useEffect(() => {
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (!evento.shiftKey || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+      const alvo = evento.target as HTMLElement | null;
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
+      const tecla = evento.key.toLowerCase();
+      if (tecla === 't') { evento.preventDefault(); entrarApresentacao(); }
+      else if (tecla === 'm') { evento.preventDefault(); abrirLogin(); }
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, [entrarApresentacao, abrirLogin]);
 
   useEffect(() => {
     if (!apresentacao) return;
@@ -140,25 +171,19 @@ const Index = () => {
     <div className="topline" />
     <header className="site-header">
       <div className="header-inner">
-        <div className="brand">
-          <div className="avatar-oficial" aria-label="Espaço para foto oficial do deputado"><span>DC</span></div>
-          <div>
-            <div className="brand-title"><span className="bright">PAINEL</span> <span className="bright">DO</span> <span className="accent">MANDATO</span></div>
-            <div className="brand-meta">
-              <span className="brand-subtitle">Gabinete Parlamentar <span>•</span> Deputado Daniel de Castro</span>
-              <span className="brand-tag">PP • CLDF • DISTRITO FEDERAL</span>
-            </div>
-          </div>
-        </div>
-        <div className="header-mark" aria-hidden="true"><Landmark size={94} strokeWidth={0.6}/></div>
-        <div className="header-actions">
-          <div className="status"><span className="status-dot"/> PAINEL PÚBLICO</div>
-          <RelogioDigital/>
-          <button className="present-btn" onClick={entrarApresentacao}><MonitorPlay size={14}/> <span>Modo TV / Apresentação</span></button>
-          <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()}/>
+        <div className="header-mark" aria-hidden="true"><Landmark size={104} strokeWidth={0.55}/></div>
+        <div className="brand-central">
+          <span className="brand-eyebrow">PAINEL DO MANDATO</span>
+          <div className="brand-name" onDoubleClick={revelarAcoes}>DEP. DANIEL DE CASTRO</div>
+          <span className="brand-subtitle">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
         </div>
       </div>
     </header>
+    <MandateAdmin recortes={recortes} obras={obras} ultimaAtualizacao={ultimaAtualizacao} versaoAtiva={versaoAtiva} registro={registro} demonstrativo={demonstrativo} onSaved={() => void recarregar()} gatilhoVisivel={false} solicitarLogin={loginsSolicitados}/>
+    {acoesSecretas && <div className="acoes-ocultas" role="group" aria-label="Ações do painel">
+      <button onClick={entrarApresentacao}><MonitorPlay size={13}/> Modo TV</button>
+      <button onClick={abrirLogin}><LogIn size={13}/> Entrar</button>
+    </div>}
     <Ticker itens={tickerItens}/>
 
     <main className="dashboard">

@@ -308,15 +308,13 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
-      <div className="tv-brand">
-        <div className="tv-avatar"><span>DC</span></div>
-        <div>
-          <strong>Deputado Daniel de Castro</strong>
-          <span>PP • CLDF • DISTRITO FEDERAL</span>
-        </div>
+      <div className="tv-live"><i/> AO VIVO</div>
+      <div className="tv-brand-central">
+        <span className="tv-kicker">PAINEL DO MANDATO</span>
+        <strong>DEP. DANIEL DE CASTRO</strong>
+        <span className="tv-brand-sub">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
       </div>
-      <div className="tv-live"><i/> AO VIVO • PAINEL DO MANDATO</div>
-      <RelogioDigital variante="tv"/>
+      <span className="tv-header-balance" aria-hidden="true"/>
     </header>
     <div className="tv-progress"><i style={{ width: `${progresso}%` }}/></div>
 
@@ -420,18 +418,21 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
       </section>}
     </main>
 
+    <div className="tv-bottom">
+      <div className="tv-cena-dots">{CENAS.map((nome, indice) => <span key={nome} className={indice === estado.cena ? 'active' : ''}/>)}</div>
+      <div className={`tv-controls ${controles ? 'visible' : ''}`}>
+        <button onClick={anterior}><ChevronLeft size={14}/> Anterior</button>
+        <button onClick={() => setPausado(valor => !valor)}>{pausado ? <Play size={14}/> : <Pause size={14}/>} {pausado ? 'Continuar' : 'Pausar'}</button>
+        <button onClick={proxima}><ChevronRight size={14}/> Próxima cena</button>
+        <button className="tv-exit" onClick={aoFechar}><X size={14}/> Sair do Modo TV (ESC)</button>
+      </div>
+      <div className="tv-clock-badge"><RelogioDigital variante="tv"/></div>
+    </div>
+
     <footer className="tv-footer">
       <Ticker itens={ticker} variante="tv"/>
     </footer>
 
-    <div className={`tv-controls ${controles ? 'visible' : ''}`}>
-      <button onClick={anterior}><ChevronLeft size={14}/> Anterior</button>
-      <button onClick={() => setPausado(valor => !valor)}>{pausado ? <Play size={14}/> : <Pause size={14}/>} {pausado ? 'Continuar' : 'Pausar'}</button>
-      <button onClick={proxima}><ChevronRight size={14}/> Próxima cena</button>
-      <button className="tv-exit" onClick={aoFechar}><X size={14}/> Sair do Modo TV (ESC)</button>
-    </div>
-
-    <div className="tv-cena-dots">{CENAS.map((nome, indice) => <span key={nome} className={indice === estado.cena ? 'active' : ''}/>)}</div>
     <span className="tv-radio"><Radio size={12}/> TRANSMISSÃO AUTÔNOMA</span>
   </div>;
 }

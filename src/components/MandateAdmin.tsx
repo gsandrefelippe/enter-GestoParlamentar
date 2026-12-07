@@ -24,10 +24,12 @@ type Props = {
   registro?: Atualizacao | null;
   demonstrativo?: boolean;
   onSaved: () => void;
+  gatilhoVisivel?: boolean;
+  solicitarLogin?: number;
 };
 type Aba = 'dados' | 'recortes' | 'obras' | 'discursos' | 'relatorios' | 'versoes' | 'eleitoral' | 'bases' | 'equipe';
 
-export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved }: Props) {
+export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versaoAtiva, registro = null, demonstrativo = false, onSaved, gatilhoVisivel = true, solicitarLogin = 0 }: Props) {
   const [aberto, setAberto] = useState(false);
   const [aba, setAba] = useState<Aba>('dados');
   const [estado, setEstado] = useState<{ temMaster: boolean; bootstrap: boolean } | null>(null);
@@ -69,6 +71,10 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
   const obrasAdmin = adminObras ?? obras;
   const recortesAdmin = adminRecortes ?? recortes;
   const atualizar = () => { void carregarAdmin(); onSaved(); };
+
+  useEffect(() => {
+    if (solicitarLogin > 0) setAberto(true);
+  }, [solicitarLogin]);
 
   useEffect(() => {
     if (!aberto || session) return;
@@ -194,9 +200,9 @@ export default function MandateAdmin({ recortes, obras, ultimaAtualizacao, versa
     </div>, document.body) : null;
 
   return <>
-    <button className="admin-button" onClick={() => setAberto(true)}>
+    {gatilhoVisivel && <button className="admin-button" onClick={() => setAberto(true)}>
       {session ? <UserRound size={14}/> : <LogIn size={14}/>} {session ? 'Minha conta' : 'Entrar'}
-    </button>
+    </button>}
     {janela}
   </>;
 }
