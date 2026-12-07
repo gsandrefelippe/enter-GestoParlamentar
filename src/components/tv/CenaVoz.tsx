@@ -31,10 +31,12 @@ function escolherItem(discursos: DiscursoTema[], temas: TemaDiscurso[], historic
 }
 
 const LIMITE = 18;
+let somLiberadoNaSessao = false;
 
 export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
   const [item, setItem] = useState<Item | null>(() => escolherItem(discursos, temas, historico));
+  const [somLigado, setSomLigado] = useState(somLiberadoNaSessao);
 
   const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null) => (
     escolherItem(discursos, temas, historico, excluirVideo, excluirTema)
@@ -82,7 +84,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const temasFundo = temasComVideo.length ? temasComVideo : temas;
   const chaveIframe = videoAtual ? `${videoAtual.id}-${slot}` : undefined;
   const fonteIframe = videoId
-    ? `https://www.youtube.com/embed/${videoId}?start=${marcas.inicio}&end=${marcas.fim}&autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1`
+    ? `https://www.youtube.com/embed/${videoId}?start=${marcas.inicio}&end=${marcas.fim}&autoplay=1&mute=${somLigado ? 0 : 1}&playsinline=1&rel=0&controls=0&modestbranding=1`
     : '';
 
   return <div className="tv-voz-scena">
@@ -110,6 +112,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
                 allowFullScreen
               />
               <span className="tv-voz-video-badge">VÍDEO {slot}/2</span>
+              {!somLigado && <button type="button" className="tv-voz-audio-btn" onClick={() => { somLiberadoNaSessao = true; setSomLigado(true); }}>🔊 Ativar Som</button>}
             </>
           : <div className="tv-voz-espera">
               <TemaIcone icone={tema?.icone ?? 'landmark'} size={46}/>
