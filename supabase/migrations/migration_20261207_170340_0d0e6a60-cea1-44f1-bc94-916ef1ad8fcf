@@ -1,0 +1,33 @@
+UPDATE public.temas_discurso
+SET nome = 'Atuação no Plenário da CLDF',
+    descricao = 'Posicionamentos, votações e defesa das pautas do Distrito Federal no plenário da Câmara Legislativa.'
+WHERE id = 'c8bc625a-93c1-4553-97b1-622c56e976ce';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=bS_g_6HknSo&start=15&end=33&autoplay=1&rel=0'
+WHERE id = '02e9df38-e47d-4534-9178-6ca2afe3294c';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=pyozrA_pH6E&start=40&end=58&autoplay=1&rel=0'
+WHERE id = '525045d2-4de2-4afb-9a2a-d609d6596ca5';
+
+UPDATE public.discursos_temas
+SET tema_id = '76dda72a-b6dc-4aa6-8859-e7ff02bb3e24',
+    titulo = 'Investimentos em Infraestrutura no Distrito Federal',
+    youtube_url = 'https://www.youtube.com/watch?v=_JCs3xbz0ww&start=20&end=38&autoplay=1&rel=0'
+WHERE id = 'ac1f41d2-88c0-49fd-8caf-bd32369e3c55';
+
+UPDATE public.discursos_temas
+SET tema_id = 'c8bc625a-93c1-4553-97b1-622c56e976ce',
+    titulo = 'Atuação no Plenário da Câmara Legislativa',
+    youtube_url = 'https://www.youtube.com/watch?v=pyozrA_pH6E&start=120&end=138&autoplay=1&rel=0'
+WHERE id = 'fb9fe3b4-6d99-4403-bca3-99f6d18b24cd';
+
+INSERT INTO public.discursos_temas (tema_id, titulo, youtube_url, resumo)
+VALUES (
+  '338e6280-845c-4c08-858b-1d7c7073eb2d',
+  'Liberdade de Expressão e Valores Cristãos',
+  'https://www.youtube.com/watch?v=9f4ThSYr45M&start=10&end=28&autoplay=1&rel=0',
+  'Defesa da liberdade de expressão e de crença, com respeito à consciência individual e aos valores cristãos.'
+)
+ON CONFLICT DO NOTHING;

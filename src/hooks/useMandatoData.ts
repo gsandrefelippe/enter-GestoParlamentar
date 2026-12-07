@@ -31,6 +31,7 @@ export function useMandatoData() {
   const [acumulado, setAcumulado] = useState<Acumulado | null>(null);
   const [temas, setTemas] = useState<TemaDiscurso[]>([]);
   const [discursos, setDiscursos] = useState<DiscursoTema[]>([]);
+  const [realizacoes, setRealizacoes] = useState<Record<string, number>>({});
   const [versaoAtiva, setVersaoAtiva] = useState<VersaoAtiva>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -78,12 +79,14 @@ export function useMandatoData() {
       setRows(snapshot.registros ?? []);
       setRecortes(snapshot.recortes ?? []);
       setObras(snapshot.emendas ?? []);
+      setRealizacoes(snapshot.meta?.realizacoes ?? {});
       setVersaoAtiva({ id: publicada.id, ano: publicada.ano, semana: publicada.semana, rotulo: publicada.rotulo, criado_em: publicada.criado_em });
       setCarregando(false);
       return;
     }
 
     setVersaoAtiva(null);
+    setRealizacoes({});
     const [atualizacoes, clips, emendas] = await Promise.all([
       supabase.from('atualizacoes_mandato').select('*').order('semana', { ascending: false }),
       supabase.from('recortes_discursos').select('*').order('criado_em', { ascending: true }),
@@ -123,5 +126,5 @@ export function useMandatoData() {
 
   useEffect(() => { void carregar(); }, [carregar]);
 
-  return { rows, recortes, obras, acumulado, temas, discursos, versaoAtiva, carregando, erro, recarregar: carregar };
+  return { rows, recortes, obras, acumulado, temas, discursos, realizacoes, versaoAtiva, carregando, erro, recarregar: carregar };
 }

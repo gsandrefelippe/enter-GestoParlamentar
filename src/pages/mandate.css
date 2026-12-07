@@ -86,13 +86,15 @@ h1, h2, h3, strong { color: var(--ink); }
 .intro h1 { font: 800 30px/1.15 Manrope, sans-serif; letter-spacing: -.9px; margin: 11px 0 8px; color: #FFFFFF; }
 .intro h1 span { color: var(--gold); }
 .intro p, .panel-description { color: var(--ice); font-size: 12px; margin: 0; }
-.filters { display: flex; gap: 11px; }
+.filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 11px; }
 .filters label > span { display: block; font-size: 9px; font-weight: 700; letter-spacing: 1px; color: #FFFFFF; margin-bottom: 7px; }
+.periodo-wrap { min-width: 258px; }
 .select-wrap { height: 39px; min-width: 190px; border: 1px solid rgba(212, 175, 55, .35); border-radius: 6px; background: #0B1E3B; display: flex; align-items: center; gap: 9px; color: #FFFFFF; padding: 0 11px; }
 .select-wrap select { border: 0; background: #0B1E3B; color: #FFFFFF; outline: none; appearance: none; font-size: 11px; flex: 1; min-width: 0; font-weight: 500; }
 .select-wrap select option { background: #0B1E3B; color: #FFFFFF; padding: 8px; }
 .select-wrap select option:checked, .select-wrap select option:hover { background: #12305A; color: #FFFFFF; }
 .select-wrap svg { color: #FFFFFF; flex-shrink: 0; }
+.periodo-vazio { margin: -4px 0 16px; font-size: 10.5px; letter-spacing: .3px; color: #CBD5E1; }
 .notice { border: 1px solid rgba(212, 175, 55, .3); background: rgba(212, 175, 55, .08); border-radius: 6px; padding: 10px 13px; display: flex; gap: 9px; align-items: center; color: var(--ice); font-size: 11px; }
 .notice.official { border-color: rgba(16, 185, 129, .32); background: rgba(16, 185, 129, .09); }
 .notice svg { color: var(--gold); flex-shrink: 0; }
@@ -642,23 +644,40 @@ h1, h2, h3, strong { color: var(--ink); }
 .tv-cena-2 { display: flex; }
 .tv-map-wrap { flex: 1; min-height: 0; }
 .tv-map-wrap .map-shell { height: 100%; margin-top: 0; position: relative; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-.tv-map-wrap .map-canvas { padding-right: 22%; }
+.tv-map-wrap .map-canvas { padding-right: 30%; }
 .tv-map-wrap .map-canvas svg { max-height: calc(100vh - 250px); }
-.tv-map-wrap .map-side.map-side-flutuante { position: absolute; top: 50%; right: 22px; transform: translateY(-50%); width: min(640px, 36%); height: min(620px, calc(100% - 20px)); padding: 0; gap: 0; overflow: visible; z-index: 4; }
+.tv-map-wrap .map-side.map-side-flutuante { position: absolute; top: 50%; right: 22px; transform: translateY(-50%); width: min(760px, 42%); height: min(720px, calc(100% - 16px)); padding: 0; gap: 0; overflow: visible; z-index: 4; }
 .tv-map-wrap .map-destaque { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 16px; border: 1px solid #D4AF37; border-radius: 16px; background: rgba(5, 13, 26, .95); box-shadow: 0 30px 80px rgba(0, 0, 0, .8), 0 0 44px rgba(212, 175, 55, .3), inset 0 0 0 1px rgba(255, 255, 255, .03); backdrop-filter: blur(8px); overflow: hidden; animation: tvDestaqueEntrar .6s cubic-bezier(.22, 1, .36, 1) both; }
 .tv-map-wrap .map-destaque .map-selected { flex: 0 0 auto; border: 0; background: transparent; padding: 0; gap: 8px; }
 .tv-map-wrap .map-destaque .map-selected.rotating { border: 0; }
 .tv-map-wrap .map-destaque .map-selected h4 { font-size: clamp(22px, 2vw, 34px); line-height: 1.04; letter-spacing: -.4px; }
 .tv-map-wrap .map-destaque .map-selected-grid strong { font-size: 17px; }
-.tv-map-wrap .map-destaque .map-projects { display: none; }
-.tv-map-wrap .map-destaque .map-tv-donut { flex: 1 1 auto; min-height: 0; }
-.tv-map-wrap .map-destaque .tv-donut-card { flex: 1 1 auto; padding: 8px 0 0; border: 0; background: transparent; box-shadow: none; }
+.tv-map-wrap .map-destaque .map-duo-donuts { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.tv-map-wrap .map-destaque .tv-donut-card { flex: 1 1 auto; height: 100%; padding: 8px 10px 4px; border-color: rgba(148, 163, 184, .16); background: rgba(8, 26, 46, .55); box-shadow: none; }
 .tv-map-wrap .map-destaque .tv-donut-card::before { display: none; }
 .tv-map-wrap .map-heat-tv { position: absolute; left: 18px; bottom: 14px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: 46%; padding: 8px 12px; border: 1px solid rgba(212, 175, 55, .28); border-radius: 10px; background: rgba(5, 13, 26, .9); backdrop-filter: blur(8px); }
 .tv-map-wrap .map-heat-tv .map-legend-title { width: 100%; font-size: 9.5px; }
 .tv-map-wrap .map-heat-tv .map-heat-row { font-size: 10px; gap: 5px; }
 .tv-map-wrap .map-roads-note { display: none; }
 @keyframes tvDestaqueEntrar { 0% { opacity: 0; transform: translateX(28px) scale(.9); filter: blur(5px); } 100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); } }
+.map-pilares { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; }
+.map-pilar { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 9px 10px; border: 1px solid rgba(148, 163, 184, .18); border-radius: 8px; background: rgba(8, 26, 46, .55); }
+.map-pilar > span { font-size: 7.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #CBD5E1; }
+.map-pilar > strong { font: 800 clamp(15px, 1.25vw, 24px)/1.05 Manrope, sans-serif; color: #FFFFFF; }
+.map-pilar small { font-size: 8px; line-height: 1.35; color: #CBD5E1; }
+.map-pilar-areas { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.map-pilar-areas li { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.map-pilar-areas i { flex-shrink: 0; width: 6px; height: 6px; border-radius: 2px; }
+.map-pilar-areas span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7.5px; color: #CBD5E1; }
+.map-pilar-areas b { font-size: 7.5px; font-weight: 700; color: #FFFFFF; white-space: nowrap; }
+.map-duo-donuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+.map-duo-donuts > .tv-donut-card { min-height: 0; }
+.map-duo-donuts.compacta { align-items: stretch; }
+.map-duo-donuts.compacta .tv-donut-body { flex-direction: column; align-items: stretch; gap: 4px; }
+.map-duo-donuts.compacta .tv-donut-canvas { flex: 0 0 150px; height: 150px; }
+.map-duo-donuts.compacta .tv-donut-legend { flex: 1 1 auto; }
+.map-duo-donuts.compacta .tv-donut-legend li { padding: 3px 0; }
+.map-duo-donuts.compacta .tv-donut-head h3 { font-size: 9px; }
 .map-tv-donut { flex: 1 1 auto; min-height: 0; display: flex; }
 .map-tv-donut > .tv-donut-card { flex: 1 1 auto; }
 .tv-cena-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }

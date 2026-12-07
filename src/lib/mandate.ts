@@ -206,13 +206,21 @@ export function embedVideo(url: string | null | undefined): { tipo: 'iframe' | '
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.replace('www.', '');
-    if (host === 'youtube.com' || host === 'm.youtube.com') {
-      const id = parsed.searchParams.get('v') ?? parsed.pathname.split('/').filter(Boolean).pop();
-      if (id) return { tipo: 'iframe', src: `https://www.youtube.com/embed/${id}`, href: url };
-    }
-    if (host === 'youtu.be') {
-      const id = parsed.pathname.split('/').filter(Boolean)[0];
-      if (id) return { tipo: 'iframe', src: `https://www.youtube.com/embed/${id}`, href: url };
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+      const id = idYoutube(url);
+      if (id) {
+        const parametros = new URLSearchParams();
+        const inicio = parsed.searchParams.get('start') ?? parsed.searchParams.get('t');
+        const fim = parsed.searchParams.get('end');
+        if (inicio) parametros.set('start', inicio.replace(/s$/, ''));
+        if (fim) parametros.set('end', fim.replace(/s$/, ''));
+        ['autoplay', 'rel'].forEach(chave => {
+          const valor = parsed.searchParams.get(chave);
+          if (valor) parametros.set(chave, valor);
+        });
+        const query = parametros.toString();
+        return { tipo: 'iframe', src: `https://www.youtube.com/embed/${id}${query ? `?${query}` : ''}`, href: url };
+      }
     }
     if (host === 'instagram.com') {
       const partes = parsed.pathname.split('/').filter(Boolean);

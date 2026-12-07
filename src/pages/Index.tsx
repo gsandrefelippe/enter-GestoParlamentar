@@ -40,38 +40,54 @@ function Empty({ text = 'Nenhum dado disponível para esta seleção.' }: { text
 }
 
 const Index = () => {
-  const { rows, recortes, obras, acumulado, temas, discursos, versaoAtiva, erro, recarregar } = useMandatoData();
+  const { rows, recortes, obras, acumulado, temas, discursos, realizacoes, versaoAtiva, erro, recarregar } = useMandatoData();
   const [regiao, setRegiao] = useState('all');
-  const [semanaEscolhida, setSemanaEscolhida] = useState('');
+  const [modoPeriodo, setModoPeriodo] = useState<'completo' | 'teste' | 'semana' | 'intervalo'>('teste');
+  const [semanaAlvo, setSemanaAlvo] = useState(50);
+  const [intervaloDe, setIntervaloDe] = useState(1);
+  const [intervaloAte, setIntervaloAte] = useState(52);
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [seriesAtivas, setSeriesAtivas] = useState<string[]>(Object.keys(SERIES));
   const [area, setArea] = useState<string | null>(null);
   const [obraId, setObraId] = useState('');
   const [video, setVideo] = useState<Recorte | null>(null);
   const [apresentacao, setApresentacao] = useState(false);
-  const [modoTotal, setModoTotal] = useState(false);
   const [acoesSecretas, setAcoesSecretas] = useState(false);
   const [loginsSolicitados, setLoginsSolicitados] = useState(0);
   const timerAcoes = useRef<number | null>(null);
 
-  const fonteSemana = useMemo<Atualizacao[]>(() => (rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL]), [rows, versaoAtiva]);
-  const usandoAcumulado = modoTotal && Boolean(acumulado);
+  const semanaAtiva = versaoAtiva?.semana ?? null;
+  const intervaloMin = Math.min(intervaloDe, intervaloAte);
+  const intervaloMax = Math.max(intervaloDe, intervaloAte);
+  const periodoDisponivel = modoPeriodo === 'completo'
+    ? Boolean(acumulado)
+    : modoPeriodo === 'teste'
+      ? Boolean(versaoAtiva)
+      : modoPeriodo === 'semana'
+        ? semanaAtiva === semanaAlvo
+        : semanaAtiva !== null && semanaAtiva >= intervaloMin && semanaAtiva <= intervaloMax;
+  const usandoAcumulado = modoPeriodo === 'completo' && Boolean(acumulado);
+  const fonteSemana = useMemo<Atualizacao[]>(() => {
+    if (!periodoDisponivel) return [];
+    return rows.length ? rows : versaoAtiva ? [] : [DEMO_ANTERIOR, DEMO_ATUAL];
+  }, [rows, versaoAtiva, periodoDisponivel]);
   const base = useMemo<Atualizacao[]>(() => (usandoAcumulado && acumulado ? [acumulado.registro] : fonteSemana), [usandoAcumulado, acumulado, fonteSemana]);
   const demonstrativo = !versaoAtiva && rows.length === 0 && !usandoAcumulado;
   const semanas = useMemo(() => [...new Set(fonteSemana.map(item => item.semana))].sort().reverse(), [fonteSemana]);
-  const semana = semanas.includes(semanaEscolhida) ? semanaEscolhida : semanas[0];
-  const obrasAtivas = usandoAcumulado && acumulado ? acumulado.obras : obras;
-  const recortesAtivas = usandoAcumulado && acumulado ? acumulado.recortes : recortes;
+  const semana = semanas[0] ?? null;
+  const obrasAtivas = usandoAcumulado && acumulado ? acumulado.obras : periodoDisponivel ? obras : [];
+  const recortesAtivas = usandoAcumulado && acumulado ? acumulado.recortes : periodoDisponivel ? recortes : [];
   const regioes = useMemo(() => [...new Set([...REGIOES_DF, ...fonteSemana.map(item => item.regiao).filter(item => item !== 'Todas')])].sort((a, b) => a.localeCompare(b, 'pt-BR')), [fonteSemana]);
 
-  const buscar = (alvoSemana: string, alvoRegiao: string) => {
+  const buscar = (alvoSemana: string | null, alvoRegiao: string) => {
+    if (!alvoSemana) return null;
     const doPeriodo = base.filter(item => item.semana === alvoSemana);
     if (!doPeriodo.length) return null;
     if (alvoRegiao === 'all') return doPeriodo.find(item => item.regiao === 'Todas') ?? doPeriodo[0];
     return doPeriodo.find(item => item.regiao === alvoRegiao) ?? null;
   };
   const registro = usandoAcumulado ? (regiao === 'all' ? base[0] : null) : buscar(semana, regiao);
-  const anterior = usandoAcumulado ? null : buscar(semanas[semanas.indexOf(semana) + 1], regiao);
+  const anterior = usandoAcumulado || !periodoDisponivel || !semana ? null : buscar(semanas[semanas.indexOf(semana) + 1], regiao);
   const ultimaAtualizacao = useMemo(() => {
     const datas = base.map(item => item.atualizado_em).sort();
     return datas[datas.length - 1] ?? null;
@@ -196,16 +212,27 @@ const Index = () => {
           <p>Acompanhe a atuação parlamentar e os resultados para o Distrito Federal.</p>
         </div>
         <div className="filters">
-          <label><span>PERÍODO / SEMANA</span><div className="select-wrap"><CalendarDays size={15}/>
-            <select value={modoTotal ? '__total__' : (semana ?? '')} onChange={evento => {
-              if (evento.target.value === '__total__') setModoTotal(true);
-              else { setModoTotal(false); setSemanaEscolhida(evento.target.value); }
-            }}>
-              <option value="__total__">Período Completo (Acumulado Geral)</option>
-              {semanas.length === 0
-                ? <option value="" disabled>Sem registro</option>
-                : semanas.map(item => <option key={item} value={item}>{versaoAtiva ? `${versaoAtiva.rotulo} · ${formatarData(item)}` : formatarData(item)}</option>)}
+          <label><span>PERÍODO / SEMANA</span><div className="select-wrap periodo-wrap"><CalendarDays size={15}/>
+            <select value={modoPeriodo} onChange={evento => setModoPeriodo(evento.target.value as typeof modoPeriodo)}>
+              <option value="completo">Período Completo (Acumulado Geral)</option>
+              <option value="teste">Semana Teste (Homologação)</option>
+              <option value="semana">Selecionar Semana Específica</option>
+              <option value="intervalo">Intervalo entre Semanas</option>
             </select><ChevronDown size={14}/></div></label>
+          {modoPeriodo === 'semana' && <label><span>SEMANA</span><div className="select-wrap"><CalendarDays size={15}/>
+            <select value={semanaAlvo} onChange={evento => setSemanaAlvo(Number(evento.target.value))}>
+              {Array.from({ length: 52 }, (_, indice) => indice + 1).map(numero => <option key={numero} value={numero}>{`Semana ${String(numero).padStart(2, '0')}`}</option>)}
+            </select><ChevronDown size={14}/></div></label>}
+          {modoPeriodo === 'intervalo' && <>
+            <label><span>DE</span><div className="select-wrap"><CalendarDays size={15}/>
+              <select value={intervaloDe} onChange={evento => setIntervaloDe(Number(evento.target.value))}>
+                {Array.from({ length: 52 }, (_, indice) => indice + 1).map(numero => <option key={numero} value={numero}>{`Semana ${String(numero).padStart(2, '0')}`}</option>)}
+              </select><ChevronDown size={14}/></div></label>
+            <label><span>ATÉ</span><div className="select-wrap"><CalendarDays size={15}/>
+              <select value={intervaloAte} onChange={evento => setIntervaloAte(Number(evento.target.value))}>
+                {Array.from({ length: 52 }, (_, indice) => indice + 1).map(numero => <option key={numero} value={numero}>{`Semana ${String(numero).padStart(2, '0')}`}</option>)}
+              </select><ChevronDown size={14}/></div></label>
+          </>}
           <label><span>REGIÃO ADMINISTRATIVA</span><div className="select-wrap"><MapPin size={15}/>
             <select value={regiao} onChange={evento => setRegiao(evento.target.value)}>
               <option value="all">Todas as regiões</option>
@@ -213,6 +240,8 @@ const Index = () => {
             </select><ChevronDown size={14}/></div></label>
         </div>
       </section>
+
+      {!periodoDisponivel && <div className="periodo-vazio">Nenhuma versão publicada para o período selecionado. Escolha a Semana Teste, o Período Completo ou um intervalo que contenha uma semana publicada.</div>}
 
       {erro && <div className="panel-error">{erro} A exibição continua com os últimos dados disponíveis.</div>}
 
@@ -240,7 +269,7 @@ const Index = () => {
       <section className="panel map-panel">
         <PanelTitle eyebrow="RECURSOS NO TERRITÓRIO" title="Regiões Administrativas" icon={MapPinned} extra={<span className="period-tag">INTERATIVO</span>}/>
         <div className="panel-description">Selecione uma região administrativa para filtrar indicadores, gráficos e obras.</div>
-        <MapaDF obras={obrasAtivas} regiao={regiao} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
+        <MapaDF obras={obrasAtivas} regiao={regiao} realizacoes={realizacoes} onSelecionar={nome => setRegiao(nome ?? 'all')}/>
       </section>
 
       <div className="section-label main-label"><div><span className="section-number">03</span> ATUAÇÃO PARLAMENTAR</div><span className="small-muted"><span className="live-dot"/> ACOMPANHAMENTO DO MANDATO</span></div>
@@ -394,6 +423,7 @@ const Index = () => {
       plenario={tvPlenario}
       obras={tvObras}
       recortes={tvRecortes}
+      realizacoes={realizacoes}
       temas={temas}
       discursos={discursos}
       ticker={tickerItens}

@@ -4,7 +4,7 @@ export type SnapshotPainel = {
   registros: Atualizacao[];
   recortes?: Recorte[];
   emendas?: Obra[];
-  meta?: { observacoes?: string[]; fonte?: string };
+  meta?: { observacoes?: string[]; fonte?: string; realizacoes?: Record<string, number> };
 };
 
 export type VersaoPainel = {

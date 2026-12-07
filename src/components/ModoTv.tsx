@@ -112,6 +112,7 @@ type Props = {
   plenario: { month: string; Votações: number; Pronunciamentos: number; Debates: number }[];
   obras: Obra[];
   recortes: Recorte[];
+  realizacoes?: Record<string, number>;
   temas: TemaDiscurso[];
   discursos: DiscursoTema[];
   ticker: string[];
@@ -137,7 +138,7 @@ function Segmentos({ obra }: { obra: Obra }) {
   </div>;
 }
 
-export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, temas, discursos, ticker }: Props) {
+export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, realizacoes = {}, temas, discursos, ticker }: Props) {
   const [estado, setEstado] = useState({ cena: 0, segundos: 0 });
   const [pausado, setPausado] = useState(false);
   const [controles, setControles] = useState(true);
@@ -340,7 +341,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
       {estado.cena === 1 && <section className="tv-scene tv-cena tv-cena-2" key="cena-2">
         <div className="tv-map-wrap">
-          <MapaDF obras={obrasMapa} regiao="all" onSelecionar={() => undefined} tv rotacao/>
+          <MapaDF obras={obrasMapa} regiao="all" realizacoes={realizacoes} onSelecionar={() => undefined} tv rotacao/>
         </div>
       </section>}
 

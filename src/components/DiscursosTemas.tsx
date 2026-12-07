@@ -16,12 +16,17 @@ export default function DiscursosTemas({ temas, discursos }: Props) {
     return mapa;
   }, [discursos]);
 
-  if (!temas.length) return null;
+  const visiveis = useMemo(() => {
+    const comVideo = temas.filter(tema => porTema.has(tema.id));
+    return comVideo.length ? comVideo : temas;
+  }, [temas, porTema]);
+
+  if (!visiveis.length) return null;
 
   return <section className="temas-section">
     <div className="section-label main-label"><div><span className="section-number">05</span> DISCURSOS E PAUTAS POR TEMA</div><span className="small-muted">BANDEIRAS DEFENDIDAS NO MANDATO</span></div>
     <div className="temas-grid">
-      {temas.map(tema => {
+      {visiveis.map(tema => {
         const video = porTema.get(tema.id);
         const id = idYoutube(video?.youtube_url);
         return <article className={`tema-card${id ? ' has-video' : ''}`} key={tema.id}>

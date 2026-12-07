@@ -1,0 +1,146 @@
+SELECT set_config('request.jwt.claim.sub', 'f8ae7a1f-079e-40e2-baaa-a11c52bde33a', false);
+
+WITH ra(nome, valor, obras, entregues, realizacoes, area_principal, share, titulo_principal) AS (
+  VALUES
+  ('Vicente Pires', 8400000::bigint, 22, 15, 18, 'Educação', 347619::bigint, 'Reforma da Escola Pública de Vicente Pires'::text),
+  ('Taguatinga', 7900000::bigint, 20, 14, 16, 'Saúde', 352631::bigint, 'Ampliação da UBS de Taguatinga'::text),
+  ('Ceilândia', 7600000::bigint, 24, 16, 19, 'Infraestrutura', 286956::bigint, 'Pavimentação e Drenagem de Ceilândia'::text),
+  ('Águas Claras', 5800000::bigint, 14, 10, 12, 'Saúde', NULL::bigint, NULL::text),
+  ('Samambaia', 5200000::bigint, 15, 9, 13, 'Educação', NULL::bigint, NULL::text),
+  ('Planaltina', 4600000::bigint, 13, 8, 11, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Santa Maria', 4300000::bigint, 12, 8, 10, 'Saúde', NULL::bigint, NULL::text),
+  ('Recanto das Emas', 3400000::bigint, 10, 7, 9, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Sobradinho', 3200000::bigint, 9, 6, 8, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Sobradinho II', 2100000::bigint, 7, 5, 6, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Brazlândia', 2800000::bigint, 8, 5, 7, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Guará', 3100000::bigint, 9, 6, 8, 'Saúde', NULL::bigint, NULL::text),
+  ('Gama', 2900000::bigint, 9, 6, 8, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Núcleo Bandeirante', 2300000::bigint, 7, 5, 6, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Riacho Fundo', 2200000::bigint, 7, 4, 6, 'Educação', NULL::bigint, NULL::text),
+  ('Riacho Fundo II', 2400000::bigint, 8, 5, 7, 'Saúde', NULL::bigint, NULL::text),
+  ('Sol Nascente/Pôr do Sol', 2700000::bigint, 9, 6, 7, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Plano Piloto', 2600000::bigint, 8, 6, 8, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('São Sebastião', 2100000::bigint, 7, 4, 6, 'Educação', NULL::bigint, NULL::text),
+  ('Paranoá', 1900000::bigint, 6, 4, 5, 'Saúde', NULL::bigint, NULL::text),
+  ('Itapoã', 1800000::bigint, 6, 4, 5, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('SCIA/Estrutural', 1700000::bigint, 6, 3, 5, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Jardim Botânico', 1500000::bigint, 5, 4, 4, 'Educação', NULL::bigint, NULL::text),
+  ('Lago Sul', 1400000::bigint, 5, 4, 4, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Lago Norte', 1400000::bigint, 5, 3, 4, 'Educação', NULL::bigint, NULL::text),
+  ('Cruzeiro', 1300000::bigint, 4, 3, 4, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Sudoeste/Octogonal', 1300000::bigint, 4, 3, 4, 'Educação', NULL::bigint, NULL::text),
+  ('Park Way', 1200000::bigint, 4, 3, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Candangolândia', 1100000::bigint, 4, 3, 3, 'Saúde', NULL::bigint, NULL::text),
+  ('Arniqueira', 1600000::bigint, 5, 4, 5, 'Educação', NULL::bigint, NULL::text),
+  ('Fercal', 950000::bigint, 4, 2, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Varjão', 900000::bigint, 4, 3, 3, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Água Quente', 1100000::bigint, 4, 2, 3, 'Saúde', NULL::bigint, NULL::text),
+  ('SIA', 850000::bigint, 3, 2, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Arapoanga', 1100000::bigint, 4, 3, 3, 'Educação', NULL::bigint, NULL::text)
+),
+geradas AS (
+  SELECT ra.nome AS regiao, g.n,
+    CASE WHEN g.n = 1 THEN ra.valor - COALESCE(ra.share, floor(ra.valor::numeric / ra.obras)::bigint) * (ra.obras - 1)
+         ELSE COALESCE(ra.share, floor(ra.valor::numeric / ra.obras)::bigint) END AS valor,
+    CASE WHEN g.n = 1 THEN ra.area_principal
+         ELSE (ARRAY['Saúde','Educação','Infraestrutura','Assistência Social'])[((g.n - 2) % 4) + 1] END AS area,
+    CASE WHEN g.n <= ra.entregues THEN 'concluida'
+         WHEN g.n % 6 = 0 OR g.n % 4 = 0 THEN 'planejada'
+         ELSE 'em_execucao' END AS status,
+    ra.titulo_principal, ra.realizacoes
+  FROM ra CROSS JOIN LATERAL generate_series(1, ra.obras) AS g(n)
+),
+emendas AS (
+  SELECT jsonb_agg(jsonb_build_object(
+    'id', 'teste-' || substr(md5(regiao),1,8) || '-' || lpad(g.n::text,2,'0'),
+    'titulo', CASE WHEN g.n = 1 AND g.titulo_principal IS NOT NULL THEN g.titulo_principal
+      ELSE CASE g.area
+          WHEN 'Saúde' THEN (ARRAY['Ampliação e Equipagem da UBS','Reforma do Centro de Saúde','Aquisição de Equipamentos Hospitalares','Implantação de Unidade de Saúde da Família'])[((g.n - 1) % 4) + 1]
+          WHEN 'Educação' THEN (ARRAY['Reforma e Ampliação de Escola Pública','Construção de Creche Pública','Aquisição de Equipamentos Escolares','Revitalização de Quadra Esportiva'])[((g.n - 1) % 4) + 1]
+          WHEN 'Infraestrutura' THEN (ARRAY['Pavimentação, Drenagem e Iluminação','Revitalização de Praça Pública','Construção de Passarela e Acessibilidade','Urbanização de Via Urbana'])[((g.n - 1) % 4) + 1]
+          WHEN 'Assistência Social' THEN (ARRAY['Centro de Referência de Assistência Social','Apoio a Famílias em Vulnerabilidade','Oficinas de Qualificação Profissional','Apoio à Primeira Infância'])[((g.n - 1) % 4) + 1]
+      END || ' · ' || g.regiao END,
+    'area', g.area,
+    'localidade', g.regiao,
+    'regiao', g.regiao,
+    'valor', g.valor,
+    'responsavel', 'Gabinete',
+    'status', g.status,
+    'etapas', CASE WHEN g.status = 'planejada' AND g.n % 6 = 0 THEN jsonb_build_array(jsonb_build_object(
+        'etapa', 2,
+        'imagem_url', CASE g.area
+          WHEN 'Saúde' THEN 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80'
+          WHEN 'Educação' THEN 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80'
+          WHEN 'Infraestrutura' THEN 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80'
+          ELSE 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80' END
+      )) ELSE '[]'::jsonb END
+  ) ORDER BY g.regiao, g.n) AS lista
+  FROM geradas g
+),
+destinos AS (
+  SELECT jsonb_agg(jsonb_build_object('area', area, 'valor', total) ORDER BY ordem) AS lista
+  FROM (
+    SELECT area, sum(valor) AS total,
+      CASE area WHEN 'Infraestrutura' THEN 1 WHEN 'Saúde' THEN 2 WHEN 'Educação' THEN 3 ELSE 4 END AS ordem
+    FROM geradas GROUP BY area
+  ) t
+),
+realizacoes_json AS (
+  SELECT jsonb_object_agg(nome, realizacoes) AS lista FROM ra
+)
+UPDATE public.versoes_painel v
+SET conteudo = jsonb_build_object(
+  'registros', jsonb_build_array(jsonb_build_object(
+    'id','semana-teste-homologacao',
+    'semana','2026-12-07',
+    'regiao','Todas',
+    'indicadores', jsonb_build_object('projetos_apresentados',184,'em_tramitacao',112,'participacoes_plenario',348,'emendas_destinadas',68500000),
+    'producao', jsonb_build_array(
+      jsonb_build_object('mes','Jan','valor',12),
+      jsonb_build_object('mes','Fev','valor',14),
+      jsonb_build_object('mes','Mar','valor',15),
+      jsonb_build_object('mes','Abr','valor',13),
+      jsonb_build_object('mes','Mai','valor',16),
+      jsonb_build_object('mes','Jun','valor',14),
+      jsonb_build_object('mes','Jul','valor',17),
+      jsonb_build_object('mes','Ago','valor',15),
+      jsonb_build_object('mes','Set','valor',18),
+      jsonb_build_object('mes','Out','valor',16),
+      jsonb_build_object('mes','Nov','valor',20),
+      jsonb_build_object('mes','Dez','valor',14)
+    ),
+    'plenario', jsonb_build_array(
+      jsonb_build_object('mes','Jan','votacoes',24,'pronunciamentos',8,'debates',5),
+      jsonb_build_object('mes','Fev','votacoes',26,'pronunciamentos',9,'debates',6),
+      jsonb_build_object('mes','Mar','votacoes',28,'pronunciamentos',10,'debates',5),
+      jsonb_build_object('mes','Abr','votacoes',27,'pronunciamentos',9,'debates',7),
+      jsonb_build_object('mes','Mai','votacoes',30,'pronunciamentos',11,'debates',6),
+      jsonb_build_object('mes','Jun','votacoes',29,'pronunciamentos',10,'debates',7),
+      jsonb_build_object('mes','Jul','votacoes',31,'pronunciamentos',12,'debates',6),
+      jsonb_build_object('mes','Ago','votacoes',28,'pronunciamentos',9,'debates',8),
+      jsonb_build_object('mes','Set','votacoes',30,'pronunciamentos',10,'debates',7),
+      jsonb_build_object('mes','Out','votacoes',32,'pronunciamentos',11,'debates',6),
+      jsonb_build_object('mes','Nov','votacoes',29,'pronunciamentos',9,'debates',7),
+      jsonb_build_object('mes','Dez','votacoes',34,'pronunciamentos',10,'debates',8)
+    ),
+    'destinacao', (SELECT lista FROM destinos),
+    'demonstrativo', false,
+    'atualizado_em', to_jsonb(now())
+  )),
+  'recortes', '[]'::jsonb,
+  'emendas', (SELECT lista FROM emendas),
+  'meta', jsonb_build_object(
+    'fonte','Homologação',
+    'observacoes', jsonb_build_array('Semana de homologação com dados realistas de um mandato ativo na CLDF.'),
+    'realizacoes', (SELECT lista FROM realizacoes_json)
+  )
+),
+resumo = jsonb_build_object(
+  'projetos_apresentados',184,
+  'em_tramitacao',112,
+  'participacoes_plenario',348,
+  'emendas_destinadas',68500000,
+  'obras', (SELECT count(*)::int FROM geradas),
+  'recortes',0
+)
+WHERE v.rotulo = 'Semana Teste (Homologação)';
