@@ -18,9 +18,9 @@ type Formulario = { temaId: string; titulo: string; link: string; inicio: string
 const ALVOS: Alvo[] = [
   { chave: 'plenario', rotulo: 'Plenário da CLDF', busca: 'plenario', icone: Landmark, descricao: 'Posicionamentos e pronunciamentos na tribuna da CLDF.' },
   { chave: 'criancas', rotulo: 'Crianças e Família', busca: 'criancas', icone: HeartHandshake, descricao: 'Proteção integral da infância e apoio às famílias.' },
-  { chave: 'valores', rotulo: 'Valores e Preconceito', busca: 'valores', icone: Sparkles, descricao: 'Dignidade, valores cristãos e combate ao preconceito.' },
-  { chave: 'homenagem', rotulo: 'Pioneiros e Servidores', busca: 'homenagem', icone: Users, descricao: 'Reconhecimento aos pioneiros e servidores de Brasília.' },
-  { chave: 'fiscalizacao', rotulo: 'Fiscalização e Ordem', busca: 'fiscalizacao', icone: ShieldCheck, descricao: 'Legalidade, impessoalidade e ordem pública no DF.' },
+  { chave: 'valores', rotulo: 'Valores e Dignidade', busca: 'valores', icone: Sparkles, descricao: 'Valores cristãos, dignidade humana e respeito à família.' },
+  { chave: 'homenagem', rotulo: 'Pioneiros e Brasília', busca: 'homenagem', icone: Users, descricao: 'Reconhecimento aos pioneiros e servidores que construíram Brasília.' },
+  { chave: 'fiscalizacao', rotulo: 'Fiscalização e Moralidade', busca: 'fiscalizacao', icone: ShieldCheck, descricao: 'Legalidade, impessoalidade e moralidade pública no DF.' },
 ];
 
 const semAcento = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

@@ -1092,3 +1092,5 @@ h1, h2, h3, strong { color: var(--ink); }
 
 .admin-workspace .admin-submit { color: #FFFFFF; background: linear-gradient(135deg, #B8912A, #7A5C0C); }
 .admin-workspace .admin-submit:hover { filter: brightness(1.1); }
+
+.tv-cena-5-preload { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: -1; }

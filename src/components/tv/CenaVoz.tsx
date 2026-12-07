@@ -9,6 +9,7 @@ type Props = {
   temas: TemaDiscurso[];
   historico: { current: string[] };
   pausado: boolean;
+  ativo: boolean;
   aoEncerrar: () => void;
   aoProgresso: (valor: number) => void;
 };
@@ -17,8 +18,13 @@ type YTPlayer = {
   destroy: () => void;
   playVideo: () => void;
   pauseVideo: () => void;
+  mute: () => void;
   unMute: () => void;
   setVolume: (volume: number) => void;
+  loadVideoById: (options: { videoId: string; startSeconds?: number; endSeconds?: number }) => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  getPlayerState: () => number;
 };
 
 type YTEvent = { target: YTPlayer; data: number };
@@ -65,13 +71,31 @@ function carregarYouTubeApi(): Promise<YTNamespace> {
 
 const LIMITE = 18;
 
-export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
+export default function CenaVoz({ discursos, temas, historico, pausado, ativo, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
   const [item, setItem] = useState<Item | null>(null);
   const [decorrido, setDecorrido] = useState(0);
   const transicao = useRef(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  const ativoRef = useRef(ativo);
+  const pausadoRef = useRef(pausado);
+  const anteriorAtivo = useRef(ativo);
+  const primeiraAtivacao = useRef(true);
+  const videoCarregado = useRef('');
+  const timerAudio = useRef<number | null>(null);
+  const montado = useRef(true);
+  const criacaoTentada = useRef(false);
+  const avancarRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => { ativoRef.current = ativo; }, [ativo]);
+  useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
+  useEffect(() => () => {
+    montado.current = false;
+    if (timerAudio.current) window.clearTimeout(timerAudio.current);
+    try { playerRef.current?.destroy(); } catch { /* iframe já removido */ }
+    playerRef.current = null;
+  }, []);
 
   const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null): Item | null => {
     const disponiveis = discursos.filter(video => Boolean(idYoutube(video.youtube_url)));
@@ -97,14 +121,15 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   }, [escolher]);
 
   useEffect(() => {
-    if (!item || pausado) return;
+    if (!item || pausado || !ativo) return;
     const id = window.setInterval(() => setDecorrido(valor => Math.min(LIMITE, valor + 0.25)), 250);
     return () => window.clearInterval(id);
-  }, [item, pausado]);
+  }, [item, pausado, ativo]);
 
   useEffect(() => {
+    if (!ativo) return;
     aoProgresso(Math.min(100, ((slot - 1) + Math.min(1, decorrido / LIMITE)) / 2 * 100));
-  }, [decorrido, slot, aoProgresso]);
+  }, [ativo, decorrido, slot, aoProgresso]);
 
   const avancar = useCallback(() => {
     if (transicao.current) return;
@@ -122,15 +147,16 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     }
   }, [slot, item, escolher, aoEncerrar]);
 
+  useEffect(() => { avancarRef.current = avancar; }, [avancar]);
+
   useEffect(() => {
-    if (item && decorrido >= LIMITE) avancar();
-  }, [decorrido, item, avancar]);
+    if (!ativo || !item || decorrido < LIMITE) return;
+    avancar();
+  }, [ativo, decorrido, item, avancar]);
 
   const videoId = item?.tipo === 'video' ? idYoutube(item.video?.youtube_url) : null;
   const tema = item?.tema ?? null;
   const legenda = item?.video?.titulo ?? 'Pronunciamento em destaque';
-  const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
-  const temasFundo = temasComVideo.length ? temasComVideo : temas;
   const marcas = (() => {
     if (!item?.video?.youtube_url) return { inicio: 0, fim: 18 };
     try {
@@ -143,25 +169,36 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
       return { inicio: 0, fim: 18 };
     }
   })();
+  const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
+  const temasFundo = temasComVideo.length ? temasComVideo : temas;
+
+  const agendarSom = useCallback((player: YTPlayer) => {
+    if (timerAudio.current) window.clearTimeout(timerAudio.current);
+    timerAudio.current = window.setTimeout(() => {
+      if (!montado.current || !ativoRef.current || pausadoRef.current) return;
+      player.unMute();
+      player.setVolume(100);
+    }, 300);
+  }, []);
 
   useEffect(() => {
-    if (!videoId || !hostRef.current) return;
+    if (!videoId || !hostRef.current || playerRef.current || criacaoTentada.current) return;
+    criacaoTentada.current = true;
     const host = hostRef.current;
     const alvo = document.createElement('div');
     alvo.style.width = '100%';
     alvo.style.height = '100%';
     host.innerHTML = '';
     host.appendChild(alvo);
-    let player: YTPlayer | null = null;
-    let cancelado = false;
+    const chave = `${videoId}-${marcas.inicio}-${marcas.fim}`;
 
     void carregarYouTubeApi().then(YT => {
-      if (cancelado) return;
-      player = new YT.Player(alvo, {
+      if (!montado.current) return;
+      const player = new YT.Player(alvo, {
         videoId,
         playerVars: {
           autoplay: 1,
-          mute: 0,
+          mute: 1,
           controls: 0,
           playsinline: 1,
           rel: 0,
@@ -173,34 +210,85 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
         },
         events: {
           onReady: evento => {
-            if (cancelado) return;
+            if (!montado.current) return;
             playerRef.current = evento.target;
-            evento.target.unMute();
-            evento.target.setVolume(100);
+            videoCarregado.current = chave;
+            evento.target.mute();
             evento.target.playVideo();
+            agendarSom(evento.target);
           },
           onStateChange: evento => {
-            if (evento.data === 0) avancar();
+            if (evento.data === 0 && ativoRef.current) avancarRef.current();
           },
         },
       });
       playerRef.current = player;
-    }).catch(() => undefined);
+    }).catch(() => {
+      criacaoTentada.current = false;
+    });
+  }, [videoId, marcas.inicio, marcas.fim, agendarSom]);
 
-    return () => {
-      cancelado = true;
-      playerRef.current = null;
-      try { player?.destroy(); } catch { /* iframe já removido */ }
-      host.innerHTML = '';
-    };
-  }, [videoId, marcas.inicio, marcas.fim, avancar]);
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!videoId || !player) return;
+    const chave = `${videoId}-${marcas.inicio}-${marcas.fim}`;
+    if (videoCarregado.current === chave) return;
+    videoCarregado.current = chave;
+    player.mute();
+    player.loadVideoById({ videoId, startSeconds: marcas.inicio, endSeconds: marcas.fim });
+    player.playVideo();
+    agendarSom(player);
+  }, [videoId, marcas.inicio, marcas.fim, agendarSom]);
+
+  useEffect(() => {
+    const mudou = anteriorAtivo.current !== ativo;
+    anteriorAtivo.current = ativo;
+    if (!mudou) return;
+    transicao.current = false;
+    setDecorrido(0);
+    setSlot(1);
+    if (!ativo) {
+      if (timerAudio.current) window.clearTimeout(timerAudio.current);
+      playerRef.current?.pauseVideo();
+      return;
+    }
+    if (primeiraAtivacao.current) {
+      primeiraAtivacao.current = false;
+      const player = playerRef.current;
+      if (player) {
+        player.mute();
+        player.seekTo(marcas.inicio, true);
+        player.playVideo();
+        agendarSom(player);
+      }
+    } else {
+      const novo = escolher(item?.video?.id ?? null, item?.tema?.id ?? null);
+      if (novo) setItem(novo);
+    }
+  }, [ativo, escolher, item, marcas.inicio, agendarSom]);
 
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
     if (pausado) player.pauseVideo();
-    else player.playVideo();
-  }, [pausado, videoId]);
+    else if (ativo) player.playVideo();
+  }, [pausado, ativo]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!ativoRef.current || pausadoRef.current) return;
+      const player = playerRef.current;
+      if (!player) return;
+      const estado = player.getPlayerState();
+      if (estado === 2 || estado === -1) {
+        player.playVideo();
+      }
+      if (player.getCurrentTime() >= marcas.fim) {
+        avancarRef.current();
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [marcas.fim]);
 
   return <div className="tv-voz-scena">
     <div className="tv-voz-fundo" aria-hidden="true">
@@ -215,7 +303,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
       <h2>{tema?.nome ?? 'Discurso em destaque'}</h2>
     </header>
 
-    <article className="tv-voz-palco" key={`${slot}-${videoId ?? tema?.id ?? 'placeholder'}`}>
+    <article className="tv-voz-palco">
       <div className="tv-voz-midia">
         {videoId
           ? <div className="tv-voz-youtube" ref={hostRef}/>

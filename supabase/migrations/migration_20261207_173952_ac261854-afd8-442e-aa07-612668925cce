@@ -1,0 +1,39 @@
+UPDATE public.temas_discurso
+SET nome = 'Valores Cristãos e Dignidade',
+    descricao = 'Defesa dos valores cristãos, da dignidade humana e do respeito à família.'
+WHERE id = '338e6280-845c-4c08-858b-1d7c7073eb2d';
+
+UPDATE public.temas_discurso
+SET nome = 'Homenagem aos Pioneiros e Brasília',
+    descricao = 'Reconhecimento aos pioneiros e servidores que construíram Brasília e o Distrito Federal.'
+WHERE id = '76dda72a-b6dc-4aa6-8859-e7ff02bb3e24';
+
+UPDATE public.temas_discurso
+SET nome = 'Fiscalização e Moralidade Pública',
+    descricao = 'Fiscalização dos atos públicos, defesa da legalidade, impessoalidade e moralidade no DF.'
+WHERE id = 'fdec346c-0db9-494d-b196-b7084be2d51f';
+
+UPDATE public.discursos_temas
+SET titulo = 'Fala Firme na Tribuna da Câmara Legislativa',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=14&end=32&autoplay=1&rel=0'
+WHERE id = 'fb9fe3b4-6d99-4403-bca3-99f6d18b24cd';
+
+UPDATE public.discursos_temas
+SET titulo = 'Defesa de Projeto Contra Abuso Infantil na CLDF',
+    youtube_url = 'https://www.youtube.com/watch?v=SH0DnDLEWQA&start=22&end=40&autoplay=1&rel=0'
+WHERE id = '02e9df38-e47d-4534-9178-6ca2afe3294c';
+
+UPDATE public.discursos_temas
+SET titulo = 'Pronunciamento em Defesa da Família no Plenário',
+    youtube_url = 'https://www.youtube.com/shorts/17FBeiFjx_k?start=3&end=21&autoplay=1&rel=0'
+WHERE id = '31a52725-aa5d-4509-a4bd-0c1b337a7964';
+
+UPDATE public.discursos_temas
+SET titulo = 'Discurso no Plenário em Homenagem aos Servidores e Pioneiros',
+    youtube_url = 'https://www.youtube.com/watch?v=ZHLf6cnTsao&start=45&end=63&autoplay=1&rel=0'
+WHERE id = 'ac1f41d2-88c0-49fd-8caf-bd32369e3c55';
+
+UPDATE public.discursos_temas
+SET titulo = 'Posicionamento sobre Legalidade e Impessoalidade',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=36&end=54&autoplay=1&rel=0'
+WHERE id = '525045d2-4de2-4afb-9a2a-d609d6596ca5';
