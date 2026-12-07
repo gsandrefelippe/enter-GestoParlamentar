@@ -1095,5 +1095,3 @@ h1, h2, h3, strong { color: var(--ink); }
 
 .tv-voz-video-badge { position: absolute; top: 10px; left: 10px; z-index: 3; padding: 5px 9px; border-radius: 4px; background: #D4AF37; color: #050D1A; font-size: 9px; font-weight: 800; letter-spacing: .8px; pointer-events: none; }
 
-.tv-voz-audio-btn { position: absolute; top: 12px; right: 12px; z-index: 5; display: inline-flex; align-items: center; padding: 7px 11px; border: 1px solid rgba(212, 175, 55, .7); border-radius: 6px; background: rgba(5, 13, 26, .86); color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: .3px; cursor: pointer; backdrop-filter: blur(8px); }
-.tv-voz-audio-btn:hover { background: rgba(212, 175, 55, .2); border-color: #D4AF37; }
