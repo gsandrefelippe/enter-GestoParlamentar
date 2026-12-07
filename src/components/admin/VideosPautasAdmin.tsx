@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, HeartHandshake, Landmark, Save, ShieldCheck, Sparkles, Users, Youtube, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ExternalLink, HeartHandshake, Landmark, Save, ShieldCheck, Users, Youtube, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { idYoutube, type DiscursoTema, type TemaDiscurso } from '@/lib/mandate';
 
@@ -16,11 +16,11 @@ type Alvo = {
 type Formulario = { temaId: string; titulo: string; link: string; inicio: string; fim: string };
 
 const ALVOS: Alvo[] = [
+  { chave: 'familia', rotulo: 'Família e Valores', busca: 'defesa', icone: HeartHandshake, descricao: 'Defesa da família e dos valores cristãos.' },
   { chave: 'plenario', rotulo: 'Plenário da CLDF', busca: 'plenario', icone: Landmark, descricao: 'Posicionamentos e pronunciamentos na tribuna da CLDF.' },
-  { chave: 'criancas', rotulo: 'Crianças e Família', busca: 'criancas', icone: HeartHandshake, descricao: 'Proteção integral da infância e apoio às famílias.' },
-  { chave: 'valores', rotulo: 'Valores e Dignidade', busca: 'valores', icone: Sparkles, descricao: 'Valores cristãos, dignidade humana e respeito à família.' },
-  { chave: 'homenagem', rotulo: 'Pioneiros e Brasília', busca: 'homenagem', icone: Users, descricao: 'Reconhecimento aos pioneiros e servidores que construíram Brasília.' },
-  { chave: 'fiscalizacao', rotulo: 'Fiscalização e Moralidade', busca: 'fiscalizacao', icone: ShieldCheck, descricao: 'Legalidade, impessoalidade e moralidade pública no DF.' },
+  { chave: 'protecao', rotulo: 'Crianças e Juventude', busca: 'protecao', icone: HeartHandshake, descricao: 'Proteção integral da infância e da juventude.' },
+  { chave: 'homenagem', rotulo: 'Pioneiros de Brasília', busca: 'homenagem', icone: Users, descricao: 'Reconhecimento aos pioneiros e servidores de Brasília.' },
+  { chave: 'moralidade', rotulo: 'Moralidade e Fiscalização', busca: 'moralidade', icone: ShieldCheck, descricao: 'Legalidade, impessoalidade e moralidade pública no DF.' },
 ];
 
 const semAcento = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

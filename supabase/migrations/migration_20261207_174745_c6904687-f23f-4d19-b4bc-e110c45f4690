@@ -1,0 +1,57 @@
+UPDATE public.temas_discurso
+SET nome = 'Defesa da Família e Valores Cristãos',
+    icone = 'familia',
+    ordem = 1,
+    descricao = 'Defesa da família, dos valores cristãos e da dignidade humana.'
+WHERE id = '338e6280-845c-4c08-858b-1d7c7073eb2d';
+
+UPDATE public.temas_discurso
+SET nome = 'Atuação no Plenário da CLDF',
+    ordem = 2
+WHERE id = 'c8bc625a-93c1-4553-97b1-622c56e976ce';
+
+UPDATE public.temas_discurso
+SET nome = 'Proteção às Crianças e Juventude',
+    icone = 'familia',
+    ordem = 3,
+    descricao = 'Proteção integral das crianças e da juventude, com combate ao abuso e à exploração.'
+WHERE id = '6837d9bf-f9fa-43dd-8ab7-4534229ef975';
+
+UPDATE public.temas_discurso
+SET nome = 'Homenagem aos Pioneiros de Brasília',
+    icone = 'patria',
+    ordem = 4,
+    descricao = 'Reconhecimento aos pioneiros e servidores que construíram Brasília.'
+WHERE id = '76dda72a-b6dc-4aa6-8859-e7ff02bb3e24';
+
+UPDATE public.temas_discurso
+SET nome = 'Moralidade e Fiscalização no DF',
+    icone = 'seguranca',
+    ordem = 5,
+    descricao = 'Defesa da legalidade, da impessoalidade e da moralidade na administração pública do Distrito Federal.'
+WHERE id = 'fdec346c-0db9-494d-b196-b7084be2d51f';
+
+UPDATE public.discursos_temas
+SET titulo = 'Pronunciamento em Defesa da Família no Plenário',
+    youtube_url = 'https://www.youtube.com/shorts/17FBeiFjx_k?start=2&end=20&autoplay=1&rel=0'
+WHERE id = '31a52725-aa5d-4509-a4bd-0c1b337a7964';
+
+UPDATE public.discursos_temas
+SET titulo = 'Posicionamento Firme na Tribuna da Câmara Legislativa',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=16&end=34&autoplay=1&rel=0'
+WHERE id = 'fb9fe3b4-6d99-4403-bca3-99f6d18b24cd';
+
+UPDATE public.discursos_temas
+SET titulo = 'Projeto de Lei de Proteção Infantil no DF',
+    youtube_url = 'https://www.youtube.com/watch?v=SH0DnDLEWQA&start=24&end=42&autoplay=1&rel=0'
+WHERE id = '02e9df38-e47d-4534-9178-6ca2afe3294c';
+
+UPDATE public.discursos_temas
+SET titulo = 'Fala na Sessão Solene da CLDF',
+    youtube_url = 'https://www.youtube.com/watch?v=ZHLf6cnTsao&start=48&end=66&autoplay=1&rel=0'
+WHERE id = 'ac1f41d2-88c0-49fd-8caf-bd32369e3c55';
+
+UPDATE public.discursos_temas
+SET titulo = 'Discurso sobre Legalidade e Impessoalidade',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=38&end=56&autoplay=1&rel=0'
+WHERE id = '525045d2-4de2-4afb-9a2a-d609d6596ca5';

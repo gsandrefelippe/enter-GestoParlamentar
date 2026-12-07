@@ -9,7 +9,6 @@ type Props = {
   temas: TemaDiscurso[];
   historico: { current: string[] };
   pausado: boolean;
-  ativo: boolean;
   aoEncerrar: () => void;
   aoProgresso: (valor: number) => void;
 };
@@ -69,67 +68,77 @@ function carregarYouTubeApi(): Promise<YTNamespace> {
   return promessaYT;
 }
 
+function escolherItem(discursos: DiscursoTema[], temas: TemaDiscurso[], historico: { current: string[] }, excluirVideo?: string | null, excluirTema?: string | null): Item | null {
+  const disponiveis = discursos.filter(video => Boolean(idYoutube(video.youtube_url)));
+  if (disponiveis.length) {
+    let naoExibidos = disponiveis.filter(video => !historico.current.includes(video.id));
+    if (!naoExibidos.length) { historico.current = []; naoExibidos = disponiveis; }
+    const candidatos = naoExibidos.filter(video => video.id !== excluirVideo);
+    const lista = candidatos.length ? candidatos : naoExibidos;
+    const escolhido = lista[Math.floor(Math.random() * lista.length)];
+    historico.current = [...historico.current, escolhido.id];
+    return { tipo: 'video', video: escolhido, tema: temas.find(tema => tema.id === escolhido.tema_id) ?? null };
+  }
+  if (!temas.length) return { tipo: 'placeholder', video: null, tema: null };
+  const candidatos = temas.filter(tema => tema.id !== excluirTema);
+  const lista = candidatos.length ? candidatos : temas;
+  return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
+}
+
 const LIMITE = 18;
 
-export default function CenaVoz({ discursos, temas, historico, pausado, ativo, aoEncerrar, aoProgresso }: Props) {
+export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
-  const [item, setItem] = useState<Item | null>(null);
+  const [item, setItem] = useState<Item | null>(() => escolherItem(discursos, temas, historico));
   const [decorrido, setDecorrido] = useState(0);
   const transicao = useRef(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
-  const ativoRef = useRef(ativo);
   const pausadoRef = useRef(pausado);
-  const anteriorAtivo = useRef(ativo);
-  const primeiraAtivacao = useRef(true);
-  const videoCarregado = useRef('');
-  const timerAudio = useRef<number | null>(null);
   const montado = useRef(true);
   const criacaoTentada = useRef(false);
+  const videoCarregado = useRef('');
+  const audioFallback = useRef(false);
+  const somRestaurado = useRef(false);
+  const corteArmado = useRef(false);
+  const timers = useRef<number[]>([]);
   const avancarRef = useRef<() => void>(() => undefined);
 
-  useEffect(() => { ativoRef.current = ativo; }, [ativo]);
+  const agendar = useCallback((callback: () => void, atraso: number) => {
+    const id = window.setTimeout(callback, atraso);
+    timers.current.push(id);
+    return id;
+  }, []);
+
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
   useEffect(() => () => {
     montado.current = false;
-    if (timerAudio.current) window.clearTimeout(timerAudio.current);
+    timers.current.forEach(id => window.clearTimeout(id));
     try { playerRef.current?.destroy(); } catch { /* iframe já removido */ }
     playerRef.current = null;
   }, []);
 
-  const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null): Item | null => {
-    const disponiveis = discursos.filter(video => Boolean(idYoutube(video.youtube_url)));
-    if (disponiveis.length) {
-      let naoExibidos = disponiveis.filter(video => !historico.current.includes(video.id));
-      if (!naoExibidos.length) { historico.current = []; naoExibidos = disponiveis; }
-      const candidatos = naoExibidos.filter(video => video.id !== excluirVideo);
-      const lista = candidatos.length ? candidatos : naoExibidos;
-      const escolhido = lista[Math.floor(Math.random() * lista.length)];
-      historico.current = [...historico.current, escolhido.id];
-      return { tipo: 'video', video: escolhido, tema: temas.find(tema => tema.id === escolhido.tema_id) ?? null };
+  const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null) => (
+    escolherItem(discursos, temas, historico, excluirVideo, excluirTema)
+  ), [discursos, temas, historico]);
+
+  useEffect(() => {
+    if (!item && (discursos.length || temas.length)) {
+      setItem(escolher(null, null));
+      setDecorrido(0);
+      transicao.current = false;
     }
-    if (!temas.length) return { tipo: 'placeholder', video: null, tema: null };
-    const candidatos = temas.filter(tema => tema.id !== excluirTema);
-    const lista = candidatos.length ? candidatos : temas;
-    return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
-  }, [discursos, temas, historico]);
+  }, [item, discursos.length, temas.length, escolher]);
 
   useEffect(() => {
-    setItem(escolher(null, null));
-    setDecorrido(0);
-    transicao.current = false;
-  }, [escolher]);
-
-  useEffect(() => {
-    if (!item || pausado || !ativo) return;
+    if (!item || pausado) return;
     const id = window.setInterval(() => setDecorrido(valor => Math.min(LIMITE, valor + 0.25)), 250);
     return () => window.clearInterval(id);
-  }, [item, pausado, ativo]);
+  }, [item, pausado]);
 
   useEffect(() => {
-    if (!ativo) return;
     aoProgresso(Math.min(100, ((slot - 1) + Math.min(1, decorrido / LIMITE)) / 2 * 100));
-  }, [ativo, decorrido, slot, aoProgresso]);
+  }, [decorrido, slot, aoProgresso]);
 
   const avancar = useCallback(() => {
     if (transicao.current) return;
@@ -150,9 +159,9 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
   useEffect(() => { avancarRef.current = avancar; }, [avancar]);
 
   useEffect(() => {
-    if (!ativo || !item || decorrido < LIMITE) return;
+    if (!item || decorrido < LIMITE) return;
     avancar();
-  }, [ativo, decorrido, item, avancar]);
+  }, [decorrido, item, avancar]);
 
   const videoId = item?.tipo === 'video' ? idYoutube(item.video?.youtube_url) : null;
   const tema = item?.tema ?? null;
@@ -172,14 +181,41 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
   const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
   const temasFundo = temasComVideo.length ? temasComVideo : temas;
 
-  const agendarSom = useCallback((player: YTPlayer) => {
-    if (timerAudio.current) window.clearTimeout(timerAudio.current);
-    timerAudio.current = window.setTimeout(() => {
-      if (!montado.current || !ativoRef.current || pausadoRef.current) return;
+  const restaurarSom = useCallback((player: YTPlayer) => {
+    if (!audioFallback.current || somRestaurado.current) return;
+    somRestaurado.current = true;
+    agendar(() => {
+      if (!montado.current) return;
+      try {
+        player.unMute();
+        player.setVolume(100);
+      } catch { /* player removido */ }
+    }, 200);
+  }, [agendar]);
+
+  const iniciarComAudio = useCallback((player: YTPlayer) => {
+    audioFallback.current = false;
+    somRestaurado.current = false;
+    corteArmado.current = false;
+    try {
       player.unMute();
       player.setVolume(100);
-    }, 300);
-  }, []);
+      player.playVideo();
+    } catch { /* player ainda carregando */ }
+    agendar(() => {
+      if (!montado.current) return;
+      try {
+        const estado = player.getPlayerState();
+        if (estado !== 1 && estado !== 3) {
+          audioFallback.current = true;
+          somRestaurado.current = false;
+          player.mute();
+          player.playVideo();
+        }
+      } catch { /* player removido */ }
+    }, 250);
+    agendar(() => { corteArmado.current = true; }, 500);
+  }, [agendar]);
 
   useEffect(() => {
     if (!videoId || !hostRef.current || playerRef.current || criacaoTentada.current) return;
@@ -198,7 +234,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
         videoId,
         playerVars: {
           autoplay: 1,
-          mute: 1,
+          mute: 0,
           controls: 0,
           playsinline: 1,
           rel: 0,
@@ -213,12 +249,12 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
             if (!montado.current) return;
             playerRef.current = evento.target;
             videoCarregado.current = chave;
-            evento.target.mute();
-            evento.target.playVideo();
-            agendarSom(evento.target);
+            evento.target.seekTo(marcas.inicio, true);
+            iniciarComAudio(evento.target);
           },
           onStateChange: evento => {
-            if (evento.data === 0 && ativoRef.current) avancarRef.current();
+            if (evento.data === 0) avancarRef.current();
+            if (evento.data === 1) restaurarSom(evento.target);
           },
         },
       });
@@ -226,7 +262,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
     }).catch(() => {
       criacaoTentada.current = false;
     });
-  }, [videoId, marcas.inicio, marcas.fim, agendarSom]);
+  }, [videoId, marcas.inicio, marcas.fim, agendar, iniciarComAudio, restaurarSom]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -234,61 +270,37 @@ export default function CenaVoz({ discursos, temas, historico, pausado, ativo, a
     const chave = `${videoId}-${marcas.inicio}-${marcas.fim}`;
     if (videoCarregado.current === chave) return;
     videoCarregado.current = chave;
-    player.mute();
-    player.loadVideoById({ videoId, startSeconds: marcas.inicio, endSeconds: marcas.fim });
-    player.playVideo();
-    agendarSom(player);
-  }, [videoId, marcas.inicio, marcas.fim, agendarSom]);
-
-  useEffect(() => {
-    const mudou = anteriorAtivo.current !== ativo;
-    anteriorAtivo.current = ativo;
-    if (!mudou) return;
-    transicao.current = false;
-    setDecorrido(0);
-    setSlot(1);
-    if (!ativo) {
-      if (timerAudio.current) window.clearTimeout(timerAudio.current);
-      playerRef.current?.pauseVideo();
-      return;
-    }
-    if (primeiraAtivacao.current) {
-      primeiraAtivacao.current = false;
-      const player = playerRef.current;
-      if (player) {
-        player.mute();
-        player.seekTo(marcas.inicio, true);
-        player.playVideo();
-        agendarSom(player);
-      }
-    } else {
-      const novo = escolher(item?.video?.id ?? null, item?.tema?.id ?? null);
-      if (novo) setItem(novo);
-    }
-  }, [ativo, escolher, item, marcas.inicio, agendarSom]);
+    try {
+      player.loadVideoById({ videoId, startSeconds: marcas.inicio, endSeconds: marcas.fim });
+      iniciarComAudio(player);
+    } catch { /* player ainda carregando */ }
+  }, [videoId, marcas.inicio, marcas.fim, iniciarComAudio]);
 
   useEffect(() => {
     const player = playerRef.current;
     if (!player) return;
     if (pausado) player.pauseVideo();
-    else if (ativo) player.playVideo();
-  }, [pausado, ativo]);
+    else player.playVideo();
+  }, [pausado, videoId]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (!ativoRef.current || pausadoRef.current) return;
+      if (pausadoRef.current) return;
       const player = playerRef.current;
       if (!player) return;
-      const estado = player.getPlayerState();
-      if (estado === 2 || estado === -1) {
-        player.playVideo();
-      }
-      if (player.getCurrentTime() >= marcas.fim) {
-        avancarRef.current();
-      }
+      try {
+        const estado = player.getPlayerState();
+        if (estado === 2 || estado === -1 || estado === 5) {
+          audioFallback.current = true;
+          player.mute();
+          player.playVideo();
+        }
+        if (estado === 1) restaurarSom(player);
+        if (corteArmado.current && player.getCurrentTime() >= marcas.fim) avancarRef.current();
+      } catch { /* player removido */ }
     }, 500);
     return () => window.clearInterval(id);
-  }, [marcas.fim]);
+  }, [marcas.fim, restaurarSom]);
 
   return <div className="tv-voz-scena">
     <div className="tv-voz-fundo" aria-hidden="true">

@@ -406,17 +406,16 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         })}
       </section>}
 
-      <section className={`tv-scene tv-cena tv-cena-5${estado.cena === 4 ? '' : ' tv-cena-5-preload'}`} aria-hidden={estado.cena !== 4}>
+      {estado.cena === 4 && <section className="tv-scene tv-cena tv-cena-5" key="cena-5">
         <CenaVoz
           discursos={discursos}
           temas={temas}
           historico={videosExibidosIds}
           pausado={pausado}
-          ativo={estado.cena === 4}
           aoEncerrar={encerrarVoz}
           aoProgresso={setProgressoVoz}
         />
-      </section>
+      </section>}
     </main>
 
     <div className="tv-bottom">
