@@ -95,6 +95,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const montado = useRef(true);
   const criacaoTentada = useRef(false);
   const videoCarregado = useRef('');
+  const audioLiberado = useRef(false);
   const timerCorte = useRef<number | null>(null);
   const avancarRef = useRef<() => void>(() => undefined);
 
@@ -133,11 +134,8 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     limparCorte();
     if (slot === 1) {
       transicao.current = true;
-      window.setTimeout(() => {
-        setSlot(2);
-        setItem(escolher(item?.video?.id ?? null, item?.tema?.id ?? null));
-        transicao.current = false;
-      }, 600);
+      setSlot(2);
+      setItem(escolher(item?.video?.id ?? null, item?.tema?.id ?? null));
     } else {
       transicao.current = true;
       aoProgresso(100);
@@ -190,7 +188,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
         videoId,
         playerVars: {
           autoplay: 1,
-          mute: 0,
+          mute: 1,
           controls: 0,
           playsinline: 1,
           rel: 0,
@@ -205,13 +203,22 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
             if (!montado.current) return;
             playerRef.current = evento.target;
             videoCarregado.current = chave;
-            evento.target.unMute();
-            evento.target.setVolume(100);
+            audioLiberado.current = false;
+            setSomAtivo(false);
+            evento.target.mute();
             evento.target.playVideo();
-            setSomAtivo(true);
           },
           onStateChange: evento => {
-            if (evento.data === 1) agendarCorte();
+            if (evento.data === 1) {
+              transicao.current = false;
+              if (!audioLiberado.current) {
+                audioLiberado.current = true;
+                evento.target.unMute();
+                evento.target.setVolume(100);
+                setSomAtivo(true);
+              }
+              agendarCorte();
+            }
             if (evento.data === 2) limparCorte();
             if (evento.data === 0) {
               limparCorte();
@@ -233,12 +240,12 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     if (videoCarregado.current === chave) return;
     videoCarregado.current = chave;
     limparCorte();
+    audioLiberado.current = false;
+    setSomAtivo(false);
     try {
-      player.unMute();
-      player.setVolume(100);
+      player.mute();
       player.loadVideoById({ videoId, startSeconds: marcas.inicio, endSeconds: marcas.fim });
       player.playVideo();
-      setSomAtivo(true);
     } catch { /* player ainda carregando */ }
   }, [videoId, marcas.inicio, marcas.fim, limparCorte]);
 
@@ -271,6 +278,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
         {videoId
           ? <>
               <div className="tv-voz-youtube" ref={hostRef}/>
+              <span className="tv-voz-video-badge">VÍDEO {slot}/2</span>
               {somAtivo && <span className="tv-voz-som-ativo" aria-label="Som ativo"><Volume2 size={13}/> Som ativo</span>}
             </>
           : <div className="tv-voz-espera">
