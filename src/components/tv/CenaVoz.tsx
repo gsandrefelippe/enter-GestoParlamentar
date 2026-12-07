@@ -23,6 +23,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const [decorrido, setDecorrido] = useState(0);
   const transicao = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const mudoRef = useRef(true);
 
   const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null): Item | null => {
     const disponiveis = discursos.filter(video => Boolean(idYoutube(video.youtube_url)));
