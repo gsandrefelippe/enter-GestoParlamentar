@@ -1,0 +1,4 @@
+UPDATE public.painel_publicacao
+SET versao_ativa_id = '79fcc0cd-f5a9-432e-9c1d-18d4d1bbcf19',
+    atualizado_em = now()
+WHERE id = true;

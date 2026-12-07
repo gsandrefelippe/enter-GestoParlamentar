@@ -67,7 +67,7 @@ export default function ClipsAdmin({ recortes, onSaved }: { recortes: Recorte[];
       <button className="admin-submit" disabled={salvando}><Plus size={15}/> {salvando ? 'Salvando…' : 'Adicionar recorte'}</button>
     </form>
     <div className="admin-list">
-      {recortes.length === 0 && <p className="admin-empty">Nenhum recorte cadastrado. O painel exibe os temas de exemplo sem vídeo.</p>}
+      {recortes.length === 0 && <p className="admin-empty">Nenhum recorte cadastrado. O painel exibe os temas institucionais sem vídeo.</p>}
       {recortes.map(item => <div className="admin-list-item" key={item.id}>
         <div><strong>{item.titulo}</strong><small>{item.video_url ? 'Vídeo publicado' : 'Sem link de vídeo'}</small></div>
         <div className="admin-actions">

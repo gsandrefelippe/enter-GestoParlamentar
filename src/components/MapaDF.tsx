@@ -4,7 +4,7 @@ import DonutExecutivo, { type FatiaDonut } from '@/components/tv/DonutExecutivo'
 import { formatarMoeda, formatarNumero, progressoObra, rotuloStatus, type Obra } from '@/lib/mandate';
 import { DF_CONTORNO, DF_REGIOES, DF_RODOVIAS, DF_VIEWBOX } from '@/lib/df-geo';
 
-type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean; exemplo?: boolean };
+type Props = { obras: Obra[]; regiao: string; onSelecionar: (regiao: string | null) => void; rotacao?: boolean; tv?: boolean };
 type Camada = 'valor' | 'obras' | 'entregas';
 
 const PRIORITARIAS = ['Vicente Pires', 'Taguatinga', 'Águas Claras', 'Ceilândia', 'Samambaia', 'Santa Maria', 'Planaltina', 'Sobradinho', 'Guará', 'Recanto das Emas', 'Núcleo Bandeirante', 'Riacho Fundo'];
@@ -33,9 +33,9 @@ function indiceStatusObra(obra: Obra) {
   return 3;
 }
 
-type Resumo = { emendas: number; valor: number; obras: number; entregues: number; andamento: number; projetos: Obra[] };
+type Resumo = { emendas: number; valor: number; obras: number; entregues: number; execucao: number; projetos: Obra[] };
 
-const vazio: Resumo = { emendas: 0, valor: 0, obras: 0, entregues: 0, andamento: 0, projetos: [] };
+const vazio: Resumo = { emendas: 0, valor: 0, obras: 0, entregues: 0, execucao: 0, projetos: [] };
 
 function nivel(valor: number, camada: Camada) {
   if (valor <= 0) return 0;
@@ -59,7 +59,7 @@ function legenda(camada: Camada) {
   return ['Não informado', '1 entrega', '2 entregas', '3 ou mais'];
 }
 
-export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, tv = false, exemplo = false }: Props) {
+export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, tv = false }: Props) {
   const [dica, setDica] = useState<{ nome: string; x: number; y: number } | null>(null);
   const [camada, setCamada] = useState<Camada>('valor');
   const [zoom, setZoom] = useState(1);
@@ -71,13 +71,15 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
     obras.forEach(obra => {
       if (!obra.regiao) return;
       const atual = mapa.get(obra.regiao) ?? { ...vazio, projetos: [] };
-      const entregue = obra.status === 'concluida' || obra.etapas.some(item => item.etapa === 4 && item.imagem_url);
+      const etapas = progressoObra(obra);
+      const entregue = etapas[3];
+      const emExecucao = etapas[2] && !etapas[3];
       mapa.set(obra.regiao, {
         emendas: atual.emendas + 1,
         valor: atual.valor + (obra.valor ?? 0),
         obras: atual.obras + 1,
         entregues: atual.entregues + (entregue ? 1 : 0),
-        andamento: atual.andamento + (entregue ? 0 : 1),
+        execucao: atual.execucao + (emExecucao ? 1 : 0),
         projetos: [...atual.projetos, obra],
       });
     });
@@ -162,6 +164,60 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
     .sort((a, b) => Number(b.status === 'concluida') - Number(a.status === 'concluida') || (b.valor ?? 0) - (a.valor ?? 0))
     .slice(0, 2) : [];
 
+  const blocoCalor = (classe?: string) => <div className={`map-heat${classe ? ` ${classe}` : ''}`}>
+    <span className="map-legend-title">Régua de calor · {CAMADAS.find(opcao => opcao.id === camada)?.rotulo}</span>
+    {legenda(camada).map((rotulo, indice) => <div className="map-heat-row" key={rotulo}>
+      <i style={{ background: CORES[indice], borderColor: BORDAS[indice] }}/>
+      <span>{rotulo}</span>
+    </div>)}
+    <p className="map-roads-note">Linhas finas: eixos viários de referência (Eixo Monumental, EPTG, EPNB, BR-020, BR-060, BR-070).</p>
+  </div>;
+
+  const blocoDestaque = <>
+    {selecionado && dadosSelecionados ? <div className={`map-selected${regiao === 'all' ? ' rotating' : ''}`}>
+      <span className="eyebrow">{regiao === 'all' ? 'REGIÃO EM DESTAQUE' : 'REGIÃO SELECIONADA'}</span>
+      <h4>{selecionado}</h4>
+      <div className="map-selected-grid">
+        <div><span>EMENDAS DESTINADAS</span><strong>{formatarMoeda(dadosSelecionados.valor)}</strong></div>
+        <div><span>OBRAS EM EXECUÇÃO</span><strong>{formatarNumero(dadosSelecionados.execucao)}</strong></div>
+        <div><span>ENTREGUES</span><strong>{formatarNumero(dadosSelecionados.entregues)}</strong></div>
+        <div><span>OBRAS REGISTRADAS</span><strong>{formatarNumero(dadosSelecionados.obras)}</strong></div>
+      </div>
+      <div className="map-progress">
+        <div className="map-progress-head"><span>Obras concluídas</span><strong>{percentual}%</strong></div>
+        <div className="map-progress-bar"><i style={{ width: `${percentual}%` }}/></div>
+      </div>
+      <div className="map-projects">
+        <span className="map-projects-title">Principais projetos</span>
+        {destaques.length === 0 && <p className="map-empty">Nenhuma obra cadastrada nesta região.</p>}
+        {destaques.map(projeto => <div className="map-project" key={projeto.id}>
+          <strong>{projeto.titulo}</strong>
+          <small>{projeto.valor ? `${formatarMoeda(projeto.valor)} · ` : ''}{rotuloStatus(projeto.status)}</small>
+        </div>)}
+      </div>
+      {regiao !== 'all' && <button className="map-clear" onClick={() => onSelecionar(null)}><X size={13}/> Limpar filtro / Ver todo o DF</button>}
+    </div> : <div className="map-selected empty">
+      <span className="eyebrow">VISÃO GERAL DO DF</span>
+      <h4>Todo o Distrito Federal</h4>
+      <p>Clique em uma região administrativa para filtrar os indicadores, gráficos e obras.</p>
+      <div className="map-selected-grid">
+        <div><span>EMENDAS DESTINADAS</span><strong>{formatarMoeda(totalDF)}</strong></div>
+        <div><span>ENTREGUES</span><strong>{formatarNumero(entreguesDF)}</strong></div>
+      </div>
+    </div>}
+
+    {tv && <div className="map-tv-donut">
+      <DonutExecutivo
+        titulo={selecionado ? `Obras por status · ${selecionado}` : 'Obras por status no DF'}
+        fatias={fatiasRegiao}
+        centroValor={formatarNumero(dadosSelecionados?.obras ?? 0)}
+        centroRotulo="Obras"
+        formatar={valor => `${formatarNumero(valor)} ${valor === 1 ? 'obra' : 'obras'}`}
+        textoVazio="Sem obras registradas nesta RA"
+      />
+    </div>}
+  </>;
+
   return <div className="map-shell">
     <div className={`map-canvas${tv ? ' tv' : ''}`} ref={areaRef}>
       <div className="map-tools">
@@ -171,12 +227,6 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
       </div>
 
       <svg viewBox={`0 0 ${DF_VIEWBOX.w} ${DF_VIEWBOX.h}`} role="group" aria-label="Mapa do Distrito Federal por Região Administrativa">
-        <defs>
-          <linearGradient id="mapAmber" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FACC15"/>
-            <stop offset="100%" stopColor="#F59E0B"/>
-          </linearGradient>
-        </defs>
         <g transform={transformacao}>
           <path d={DF_CONTORNO} fill="#081A2E" stroke="rgba(212,175,55,.32)" strokeWidth={1.4}/>
           {DF_REGIOES.map(item => {
@@ -200,7 +250,7 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
               {item.caminhos.map((caminho, indice) => <path
                 key={indice}
                 d={caminho}
-                fill={realcado ? 'url(#mapAmber)' : CORES[faixa]}
+                fill={realcado ? '#FACC15' : CORES[faixa]}
                 stroke={realcado ? '#FFFFFF' : BORDAS[faixa]}
                 strokeWidth={realcado ? 2.5 : 0.8}
                 className="map-path"
@@ -223,6 +273,8 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
         {CAMADAS.map(opcao => <button key={opcao.id} className={camada === opcao.id ? 'active' : ''} onClick={() => setCamada(opcao.id)} title={opcao.rotulo}>{opcao.curto}</button>)}
       </div>
 
+      {tv && blocoCalor('map-heat-tv')}
+
       {dica && <div className="map-tooltip" style={{ left: dica.x + 14, top: dica.y + 12 }}>
         <strong>{dica.nome}</strong>
         <span>Emendas: {formatarMoeda(resumos.get(dica.nome)?.valor ?? 0)}</span>
@@ -230,61 +282,12 @@ export default function MapaDF({ obras, regiao, onSelecionar, rotacao = false, t
       </div>}
     </div>
 
-    <div className="map-side">
-      <div className="map-heat">
-        <span className="map-legend-title">Régua de calor · {CAMADAS.find(opcao => opcao.id === camada)?.rotulo}</span>
-        {legenda(camada).map((rotulo, indice) => <div className="map-heat-row" key={rotulo}>
-          <i style={{ background: CORES[indice], borderColor: BORDAS[indice] }}/>
-          <span>{rotulo}</span>
-        </div>)}
-        <p className="map-roads-note">Linhas finas: eixos viários de referência (Eixo Monumental, EPTG, EPNB, BR-020, BR-060, BR-070).</p>
-      </div>
-
-      {selecionado && dadosSelecionados ? <div className={`map-selected${regiao === 'all' ? ' rotating' : ''}`}>
-        <span className="eyebrow">{regiao === 'all' ? 'REGIÃO EM DESTAQUE' : 'REGIÃO SELECIONADA'}</span>
-        <h4>{selecionado}</h4>
-        <div className="map-selected-grid">
-          <div><span>EMENDAS DESTINADAS</span><strong>{formatarMoeda(dadosSelecionados.valor)}</strong></div>
-          <div><span>OBRAS EM ANDAMENTO</span><strong>{formatarNumero(dadosSelecionados.andamento)}</strong></div>
-          <div><span>ENTREGUES</span><strong>{formatarNumero(dadosSelecionados.entregues)}</strong></div>
-          <div><span>OBRAS REGISTRADAS</span><strong>{formatarNumero(dadosSelecionados.obras)}</strong></div>
-        </div>
-        <div className="map-progress">
-          <div className="map-progress-head"><span>Obras concluídas</span><strong>{percentual}%</strong></div>
-          <div className="map-progress-bar"><i style={{ width: `${percentual}%` }}/></div>
-        </div>
-        <div className="map-projects">
-          <span className="map-projects-title">Principais projetos</span>
-          {destaques.length === 0 && <p className="map-empty">Nenhuma obra cadastrada nesta região.</p>}
-          {destaques.map(projeto => <div className="map-project" key={projeto.id}>
-            <strong>{projeto.titulo}</strong>
-            <small>{projeto.valor ? `${formatarMoeda(projeto.valor)} · ` : ''}{rotuloStatus(projeto.status)}</small>
-          </div>)}
-        </div>
-        {regiao !== 'all' && <button className="map-clear" onClick={() => onSelecionar(null)}><X size={13}/> Limpar filtro / Ver todo o DF</button>}
-      </div> : <div className="map-selected empty">
-        <span className="eyebrow">VISÃO GERAL DO DF</span>
-        <h4>Todo o Distrito Federal</h4>
-        <p>Clique em uma região administrativa para filtrar os indicadores, gráficos e obras.</p>
-        <div className="map-selected-grid">
-          <div><span>EMENDAS DESTINADAS</span><strong>{formatarMoeda(totalDF)}</strong></div>
-          <div><span>ENTREGUES</span><strong>{formatarNumero(entreguesDF)}</strong></div>
-        </div>
-      </div>}
-
-      {tv && <div className="map-tv-donut" key={selecionado ?? 'todo-df'}>
-        <DonutExecutivo
-          titulo={selecionado ? `Obras por status · ${selecionado}` : 'Obras por status no DF'}
-          fatias={fatiasRegiao}
-          centroValor={formatarNumero(dadosSelecionados?.obras ?? 0)}
-          centroRotulo="Obras"
-          exemplo={exemplo}
-          formatar={valor => `${formatarNumero(valor)} ${valor === 1 ? 'obra' : 'obras'}`}
-          textoVazio="Sem obras registradas nesta RA"
-        />
-      </div>}
-
-      <p className="map-note"><MapPin size={11}/> Limites simplificados a partir de perímetros públicos das RAs; Arapoanga não possui polígono separado nesta base cartográfica.{semRegiao > 0 ? ` ${semRegiao} obra(s) sem região informada.` : ''}</p>
+    <div className={`map-side${tv ? ' map-side-flutuante' : ''}`}>
+      {tv ? <div className="map-destaque" key={selecionado ?? 'todo-df'}>{blocoDestaque}</div> : <>
+        {blocoCalor()}
+        {blocoDestaque}
+        <p className="map-note"><MapPin size={11}/> Limites simplificados a partir de perímetros públicos das RAs; Arapoanga não possui polígono separado nesta base cartográfica.{semRegiao > 0 ? ` ${semRegiao} obra(s) sem região informada.` : ''}</p>
+      </>}
     </div>
   </div>;
 }

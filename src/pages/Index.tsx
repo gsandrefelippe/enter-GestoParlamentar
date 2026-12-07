@@ -215,7 +215,7 @@ const Index = () => {
       <div className={demonstrativo ? 'notice' : 'notice official'}>
         {demonstrativo ? <Sparkles size={14}/> : <Landmark size={14}/>}
         <span>{demonstrativo
-          ? <><strong>Dados demonstrativos.</strong> Os números abaixo são exemplos e ainda não foram substituídos por dados do gabinete.</>
+          ? <><strong>Painel em atualização.</strong> Os indicadores oficiais serão publicados pelo gabinete assim que a semana for validada.</>
           : modoTotal && acumulado
             ? <><strong>Acumulado geral.</strong> Consolidação de {acumulado.totalSemanas} semana(s): indicadores até a semana publicada e obras/discursos únicos de todo o período.{regiao !== 'all' ? ' Indicadores regionais não são detalhados no acumulado.' : ''}</>
           : modoTotal && !acumulado
@@ -223,9 +223,9 @@ const Index = () => {
           : versaoAtiva
             ? <><strong>Versão ativa: {versaoAtiva.rotulo}.</strong> Publicada em {formatarData(versaoAtiva.criado_em)}. Semanas anteriores continuam salvas na linha do tempo.</>
             : <><strong>Dados do gabinete.</strong> Última atualização em {formatarData(ultimaAtualizacao)}.</>}</span>
-        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'VISÃO DE EXEMPLO' : modoTotal && acumulado ? 'ACUMULADO' : modoTotal ? 'SEM ACUMULADO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
+        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'EM ATUALIZAÇÃO' : modoTotal && acumulado ? 'ACUMULADO' : modoTotal ? 'SEM ACUMULADO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
       </div>
-      {erro && <div className="panel-error">{erro} A exibição continua com os dados de exemplo.</div>}
+      {erro && <div className="panel-error">{erro} A exibição continua com os últimos dados disponíveis.</div>}
 
       <div className="section-label"><div><span className="section-number">01</span> INDICADORES DO MANDATO</div><span className="small-muted">Selecione um indicador para explorar <ArrowRight size={13}/></span></div>
       <section className="kpi-grid" aria-label="Indicadores do mandato">
@@ -393,7 +393,7 @@ const Index = () => {
       <footer className="footer">
         <div><Crest/><span><strong>PAINEL DO MANDATO</strong><small>Gabinete Parlamentar • Deputado Daniel de Castro</small></span></div>
         <p>Transparência, trabalho e compromisso com o DF.</p>
-        <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'DADOS DEMONSTRATIVOS' : versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
+        <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'EM ATUALIZAÇÃO' : versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
       </footer>
     </main>
 

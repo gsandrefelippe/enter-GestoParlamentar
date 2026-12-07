@@ -1,0 +1,85 @@
+CREATE OR REPLACE FUNCTION public.bloquear_alteracao_versao()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND OLD.rotulo = 'Semana Teste (Homologação)'
+     AND public.eh_master_mandato() THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Versões semanais são imutáveis. Registre uma nova semana em vez de alterar o histórico.';
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.zerar_semana_teste()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_id uuid;
+  v_conteudo jsonb;
+  v_novo jsonb;
+BEGIN
+  IF NOT public.eh_master_mandato() THEN
+    RAISE EXCEPTION 'Apenas o Administrador Mestre pode zerar a Semana Teste.';
+  END IF;
+
+  SELECT id, conteudo INTO v_id, v_conteudo
+  FROM public.versoes_painel
+  WHERE rotulo = 'Semana Teste (Homologação)'
+  ORDER BY criado_em DESC
+  LIMIT 1;
+
+  IF v_id IS NULL THEN
+    RAISE EXCEPTION 'Semana Teste (Homologação) não encontrada.';
+  END IF;
+
+  v_novo := jsonb_build_object(
+    'registros', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'id', COALESCE(item->>'id', gen_random_uuid()::text),
+        'semana', item->>'semana',
+        'regiao', item->>'regiao',
+        'indicadores', jsonb_build_object(
+          'projetos_apresentados', 0,
+          'em_tramitacao', 0,
+          'participacoes_plenario', 0,
+          'emendas_destinadas', 0
+        ),
+        'producao', COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('mes', p->>'mes', 'valor', 0))
+          FROM jsonb_array_elements(COALESCE(item->'producao', '[]'::jsonb)) AS p
+        ), '[]'::jsonb),
+        'plenario', COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('mes', p->>'mes', 'votacoes', 0, 'pronunciamentos', 0, 'debates', 0))
+          FROM jsonb_array_elements(COALESCE(item->'plenario', '[]'::jsonb)) AS p
+        ), '[]'::jsonb),
+        'destinacao', COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('area', p->>'area', 'valor', 0))
+          FROM jsonb_array_elements(COALESCE(item->'destinacao', '[]'::jsonb)) AS p
+        ), '[]'::jsonb),
+        'demonstrativo', false,
+        'atualizado_em', now()
+      ))
+      FROM jsonb_array_elements(COALESCE(v_conteudo->'registros', '[]'::jsonb)) AS item
+    ), '[]'::jsonb),
+    'recortes', COALESCE(v_conteudo->'recortes', '[]'::jsonb),
+    'emendas', '[]'::jsonb,
+    'meta', COALESCE(v_conteudo->'meta', '{}'::jsonb)
+  );
+
+  UPDATE public.versoes_painel
+  SET conteudo = v_novo,
+      resumo = '{"projetos_apresentados":0,"em_tramitacao":0,"participacoes_plenario":0,"emendas_destinadas":0,"obras":0,"recortes":0}'::jsonb
+  WHERE id = v_id;
+
+  RETURN jsonb_build_object('ok', true, 'versao_id', v_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.zerar_semana_teste() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.zerar_semana_teste() TO authenticated;

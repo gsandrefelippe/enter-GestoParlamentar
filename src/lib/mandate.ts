@@ -68,6 +68,17 @@ export function progressoObra(obra: Obra): boolean[] {
   return [true, empenhado, execucao, entregue];
 }
 
+export const IMAGENS_TEMATICAS: Record<string, string> = {
+  'Saúde': 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80',
+  'Educação': 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80',
+  'Infraestrutura': 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80',
+  'Assistência Social': 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80',
+};
+
+export function imagemTematica(area: string | null | undefined) {
+  return IMAGENS_TEMATICAS[area ?? ''] ?? IMAGENS_TEMATICAS.Infraestrutura;
+}
+
 export function fotoDaObra(obra: Obra) {
   return obra.etapas.find(item => item.etapa === 4)?.imagem_url
     ?? obra.etapas.find(item => item.etapa === 3)?.imagem_url

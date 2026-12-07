@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, CalendarRange, CheckCircle2, Clock3, Eye, Loader2, Save, Sparkles, Upload, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeftRight, CalendarRange, CheckCircle2, Clock3, Eraser, Eye, Loader2, Save, Sparkles, Upload, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { chamarIA } from '@/lib/mandate-api';
 import { extrairTextoDoArquivo } from '@/lib/mandate-docs';
@@ -71,6 +72,8 @@ export default function VersoesAdmin({ obras, recortes, onSaved }: Props) {
   const [comparacao, setComparacao] = useState<{ a: VersaoPainel; b: VersaoPainel } | null>(null);
   const [compA, setCompA] = useState('');
   const [compB, setCompB] = useState('');
+  const [confirmarZerar, setConfirmarZerar] = useState(false);
+  const [zerando, setZerando] = useState(false);
 
   const carregar = useCallback(async () => {
     const [lista, publicacao] = await Promise.all([
@@ -159,6 +162,21 @@ export default function VersoesAdmin({ obras, recortes, onSaved }: Props) {
     onSaved();
   }
 
+  async function zerarSemanaTeste() {
+    setZerando(true);
+    setErro('');
+    setOk('');
+    const { error } = await supabase.rpc('zerar_semana_teste');
+    if (error) setErro(error.message);
+    else {
+      setOk('Semana Teste (Homologação) zerada. Os lançamentos oficiais já podem começar.');
+      setConfirmarZerar(false);
+      await carregar();
+      onSaved();
+    }
+    setZerando(false);
+  }
+
   async function publicar(versao: VersaoPainel) {
     setErro(''); setOk('');
     const { error } = await supabase.from('painel_publicacao').update({ versao_ativa_id: versao.id, atualizado_em: new Date().toISOString() }).eq('id', true);
@@ -179,6 +197,26 @@ export default function VersoesAdmin({ obras, recortes, onSaved }: Props) {
   return <div className="admin-tab">
     <h3>Atualização por IA & linha do tempo</h3>
     <p className="admin-sub">Envie relatórios do gabinete; a IA estrutura os dados e cada semana vira um registro permanente.</p>
+
+    <div className="teste-admin">
+      <div>
+        <span className="eyebrow">SEMANA TESTE (HOMOLOGAÇÃO)</span>
+        <p>Zere os indicadores, gráficos e obras desta semana para iniciar os lançamentos oficiais. As demais semanas permanecem intactas.</p>
+      </div>
+      <button className="admin-danger" onClick={() => setConfirmarZerar(true)}><Eraser size={15}/> Zerar Semana Teste</button>
+    </div>
+
+    {confirmarZerar && createPortal(<div className="confirm-overlay" onClick={() => { if (!zerando) setConfirmarZerar(false); }}>
+      <div className="confirm-card" role="dialog" aria-modal="true" aria-labelledby="zerar-titulo" onClick={evento => evento.stopPropagation()}>
+        <span className="eyebrow">AÇÃO IRREVERSÍVEL</span>
+        <h3 id="zerar-titulo">Zerar a Semana Teste?</h3>
+        <p>Os indicadores, a produção, o plenário, a destinação e as obras da <strong>Semana Teste (Homologação)</strong> serão zerados. As demais semanas não serão alteradas.</p>
+        <div className="confirm-actions">
+          <button className="ghost-button" onClick={() => setConfirmarZerar(false)} disabled={zerando}>Cancelar</button>
+          <button className="admin-danger" onClick={() => void zerarSemanaTeste()} disabled={zerando}>{zerando ? 'Zerando…' : 'Confirmar e zerar'}</button>
+        </div>
+      </div>
+    </div>, document.body)}
 
     <div className="version-form">
       <div className="form-grid-2">

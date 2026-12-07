@@ -13,7 +13,6 @@ type Props = {
   fatias: FatiaDonut[];
   centroValor: string;
   centroRotulo: string;
-  exemplo?: boolean;
   atraso?: number;
   formatar: (valor: number) => string;
   textoVazio?: string;
@@ -33,14 +32,13 @@ const TOOLTIP = {
   wrapperStyle: { zIndex: 20 },
 };
 
-export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, exemplo, atraso = 0, formatar, textoVazio = 'Sem registros nesta semana' }: Props) {
+export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, atraso = 0, formatar, textoVazio = 'Sem registros nesta semana' }: Props) {
   const total = fatias.reduce((soma, fatia) => soma + fatia.valor, 0);
   const comDados = total > 0;
 
   return <div className="tv-donut-card">
     <div className="tv-donut-head">
       <h3>{titulo}</h3>
-      {exemplo && <span className="tv-donut-exemplo">EXEMPLO</span>}
     </div>
     <div className="tv-donut-body">
       {comDados ? <>

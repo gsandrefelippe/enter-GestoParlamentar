@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChevronLeft, ChevronRight, CircleDollarSign, FileText, Landmark, Layers3, Mic2, Pause, Play, Radio, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleDollarSign, FileText, Landmark, Layers3, Mic2, Pause, Play, X } from 'lucide-react';
 import MapaDF from '@/components/MapaDF';
 import Ticker from '@/components/Ticker';
 import CenaVoz from '@/components/tv/CenaVoz';
@@ -9,13 +9,19 @@ import RelogioDigital from '@/components/RelogioDigital';
 import { useCountUp } from '@/hooks/useCountUp';
 import {
   AREA_CORES, DEMO_ATUAL, ETAPAS_ENTREGA,
-  formatarMoeda, formatarNumero, fotoDaObra, progressoObra, rotuloStatus, totalDestinacao,
+  formatarMoeda, formatarNumero, fotoDaObra, imagemTematica, progressoObra, rotuloStatus, totalDestinacao,
   type Atualizacao, type DiscursoTema, type Obra, type Recorte, type TemaDiscurso,
 } from '@/lib/mandate';
 
-const CENAS = ['Visão geral e impacto', 'Território e investimentos', 'Produção e plenário', 'Entregas e emendas', 'Voz do mandato'];
+const CENAS = ['VISÃO GERAL DO MANDATO', 'ATUAÇÃO NO TERRITÓRIO DO DF', 'PRODUÇÃO LEGISLATIVA', 'ENTREGAS E EMENDAS', 'VOZ DO MANDATO'];
 const DURACOES = [15, 72, 15, 20, 30];
 const DURACAO_KPI_TV = 4000;
+const TITULOS_FALLBACK: Record<string, string> = {
+  'Saúde': 'Investimento em Saúde • DF',
+  'Educação': 'Investimento em Educação • DF',
+  'Infraestrutura': 'Infraestrutura Urbana • DF',
+  'Assistência Social': 'Investimento em Assistência Social • DF',
+};
 const SERIES: Record<string, string> = { Votações: '#10B981', Pronunciamentos: '#38BDF8', Debates: '#F59E0B' };
 const TOOLTIP = {
   contentStyle: { background: '#050D1A', border: '1px solid #D4AF37', borderRadius: 8, color: '#FFFFFF' },
@@ -131,7 +137,7 @@ function Segmentos({ obra }: { obra: Obra }) {
   </div>;
 }
 
-export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, temas, discursos, ticker, versaoRotulo }: Props) {
+export default function ModoTv({ aoFechar, registro, demonstrativo, producao, plenario, obras, recortes, temas, discursos, ticker }: Props) {
   const [estado, setEstado] = useState({ cena: 0, segundos: 0 });
   const [pausado, setPausado] = useState(false);
   const [controles, setControles] = useState(true);
@@ -200,9 +206,9 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
   const destaque = useMemo(() => [...obras].sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0))[0] ?? null, [obras]);
   const vitrine = useMemo(() => {
     if (obras.length) return [...obras].sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0)).slice(0, 3);
-    return destinacao.slice(0, 3).map((item, indice) => ({
-      id: `exemplo-${indice}`,
-      titulo: `Emenda exemplificativa · ${item.area}`,
+    return destinacao.filter(item => item.valor > 0).slice(0, 3).map((item, indice) => ({
+      id: `investimento-${indice}`,
+      titulo: TITULOS_FALLBACK[item.area] ?? 'Investimento no Distrito Federal',
       area: item.area,
       localidade: null,
       regiao: 'DF',
@@ -284,7 +290,6 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         fatias: fatiasStatus,
         centroValor: totalStatus > 0 ? `${percentualFatia(contagemStatus.entregue, totalStatus)}%` : '—',
         centroRotulo: 'Concluído',
-        exemplo: usarExemplo,
         formatar: detalheObras,
       },
       {
@@ -292,7 +297,6 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         fatias: fatiasInvestimento,
         centroValor: totalInvestido > 0 ? formatarMoeda(totalInvestido) : '—',
         centroRotulo: 'Total destinado',
-        exemplo: false,
         formatar: formatarMoeda,
       },
       {
@@ -300,7 +304,6 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         fatias: fatiasEixo,
         centroValor: totalEixo > 0 ? formatarNumero(totalEixo) : '—',
         centroRotulo: 'Obras',
-        exemplo: usarExemplo,
         formatar: detalheObras,
       },
     ];
@@ -308,19 +311,16 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
-      <div className="tv-live"><i/> AO VIVO</div>
       <div className="tv-brand-central">
         <span className="tv-kicker">PAINEL DO MANDATO</span>
         <strong>DEP. DANIEL DE CASTRO</strong>
         <span className="tv-brand-sub">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
       </div>
-      <span className="tv-header-balance" aria-hidden="true"/>
     </header>
     <div className="tv-progress"><i style={{ width: `${progresso}%` }}/></div>
 
     <main className="tv-stage">
-      <div className="tv-scene-tag"><span>CENA {String(estado.cena + 1).padStart(2, '0')}</span>{CENAS[estado.cena]}</div>
-      {(demonstrativo || !versaoRotulo) && <div className="tv-demo-badge">DADOS DEMONSTRATIVOS</div>}
+      <div className="tv-scene-title">{CENAS[estado.cena]}</div>
 
       {estado.cena === 0 && <section className="tv-scene tv-cena tv-cena-1" key="cena-1">
         <div className="tv-kpis">{kpis.map(kpi => <TvKpi key={kpi.titulo} {...kpi}/>)}</div>
@@ -340,7 +340,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
 
       {estado.cena === 1 && <section className="tv-scene tv-cena tv-cena-2" key="cena-2">
         <div className="tv-map-wrap">
-          <MapaDF obras={obrasMapa} regiao="all" onSelecionar={() => undefined} tv rotacao exemplo={mapaExemplo}/>
+          <MapaDF obras={obrasMapa} regiao="all" onSelecionar={() => undefined} tv rotacao/>
         </div>
       </section>}
 
@@ -385,12 +385,11 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
       {estado.cena === 3 && <section className="tv-scene tv-cena tv-cena-4" key="cena-4">
         {graficos.map((grafico, indice) => {
           const obra = vitrine[indice] ?? null;
-          const foto = obra ? fotoDaObra(obra) : null;
+          const foto = obra ? fotoDaObra(obra) ?? imagemTematica(obra.area) : null;
           return <div className="tv-col" key={obra ? obra.id : `slot-${indice}`}>
             {obra ? <article className="tv-delivery">
               <div className="tv-delivery-photo">
                 {foto ? <img src={foto} alt={obra.titulo} loading="lazy"/> : <div className="tv-photo-empty"><Landmark size={30}/><span>Sem foto cadastrada</span></div>}
-                {(!obras.length || demonstrativo) && <span className="tv-exemplo">EXEMPLO</span>}
               </div>
               <div className="tv-delivery-body">
                 <span className="eyebrow">{obra.area} {obra.regiao ? `• ${obra.regiao}` : ''}</span>
@@ -433,6 +432,5 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
       <Ticker itens={ticker} variante="tv"/>
     </footer>
 
-    <span className="tv-radio"><Radio size={12}/> TRANSMISSÃO AUTÔNOMA</span>
   </div>;
 }
