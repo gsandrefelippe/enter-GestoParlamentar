@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import TemaIcone from '@/components/TemaIcone';
 import { idYoutube, type DiscursoTema, type TemaDiscurso } from '@/lib/mandate';
 
@@ -30,11 +30,12 @@ function escolherItem(discursos: DiscursoTema[], temas: TemaDiscurso[], historic
   return { tipo: 'placeholder', video: null, tema: lista[Math.floor(Math.random() * lista.length)] };
 }
 
-const LIMITE = 45;
-
-export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
+export default function CenaVoz({ discursos, temas, historico, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
   const [item, setItem] = useState<Item | null>(() => escolherItem(discursos, temas, historico));
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const transicao = useRef(false);
+  const timerErro = useRef<number | null>(null);
 
   const escolher = useCallback((excluirVideo?: string | null, excluirTema?: string | null) => (
     escolherItem(discursos, temas, historico, excluirVideo, excluirTema)
@@ -44,43 +45,92 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
     if (!item && (discursos.length || temas.length)) setItem(escolher(null, null));
   }, [item, discursos.length, temas.length, escolher]);
 
-  useEffect(() => {
-    aoProgresso(slot === 1 ? 0 : 50);
-  }, [slot, aoProgresso]);
+  const avancarFim = useCallback(() => {
+    if (transicao.current) return;
+    transicao.current = true;
+    if (timerErro.current) {
+      window.clearTimeout(timerErro.current);
+      timerErro.current = null;
+    }
+    if (slot === 1) {
+      setSlot(2);
+      setItem(escolher(item?.video?.id ?? null, item?.tema?.id ?? null));
+    } else {
+      aoEncerrar();
+    }
+  }, [slot, item, escolher, aoEncerrar]);
 
   useEffect(() => {
-    if (!item || pausado) return;
-    const id = window.setTimeout(() => {
-      if (slot === 1) {
-        setSlot(2);
-        setItem(escolher(item.video?.id ?? null, item.tema?.id ?? null));
-      } else {
-        aoProgresso(100);
-        aoEncerrar();
+    const receber = (evento: MessageEvent) => {
+      if (evento.source !== iframeRef.current?.contentWindow) return;
+      let dados: { event?: string; info?: unknown } | null = null;
+      try {
+        dados = typeof evento.data === 'string' ? JSON.parse(evento.data) : null;
+      } catch {
+        return;
       }
-    }, LIMITE * 1000);
-    return () => window.clearTimeout(id);
-  }, [item, slot, pausado, escolher, aoEncerrar, aoProgresso]);
+      if (!dados) return;
+
+      if (dados.event === 'onError') {
+        if (timerErro.current) window.clearTimeout(timerErro.current);
+        timerErro.current = window.setTimeout(() => {
+          timerErro.current = null;
+          avancarFim();
+        }, 3000);
+        return;
+      }
+
+      const info = dados.info;
+      const estado = typeof info === 'number' ? info : (info as { playerState?: number } | null)?.playerState;
+
+      if ((dados.event === 'onStateChange' || dados.event === 'infoDelivery') && estado === 0) {
+        avancarFim();
+        return;
+      }
+
+      if (dados.event === 'infoDelivery' && info && typeof info === 'object') {
+        const entrega = info as { currentTime?: number; duration?: number };
+        if (typeof entrega.currentTime === 'number' && typeof entrega.duration === 'number' && entrega.duration > 0) {
+          aoProgresso(Math.max(0, Math.min(100, (entrega.currentTime / entrega.duration) * 100)));
+        }
+      }
+    };
+
+    window.addEventListener('message', receber);
+    return () => {
+      window.removeEventListener('message', receber);
+      if (timerErro.current) {
+        window.clearTimeout(timerErro.current);
+        timerErro.current = null;
+      }
+    };
+  }, [avancarFim, aoProgresso]);
 
   const videoAtual = item?.video ?? null;
   const tema = item?.tema ?? null;
   const videoId = videoAtual ? idYoutube(videoAtual.youtube_url) : null;
   const legenda = videoAtual?.titulo ?? 'Pronunciamento em destaque';
   const marcas = (() => {
-    if (!videoAtual?.youtube_url) return { inicio: 0 };
+    if (!videoAtual?.youtube_url) return { inicio: 0, fim: null as number | null };
     try {
       const alvo = new URL(videoAtual.youtube_url);
-      return { inicio: Number(alvo.searchParams.get('start') ?? alvo.searchParams.get('t')?.replace(/s$/, '') ?? 0) || 0 };
+      const inicio = Number(alvo.searchParams.get('start') ?? alvo.searchParams.get('t')?.replace(/s$/, '') ?? 0) || 0;
+      const endParam = alvo.searchParams.get('end');
+      const fim = endParam !== null && endParam !== '' ? Number(endParam) : null;
+      return { inicio, fim: typeof fim === 'number' && Number.isFinite(fim) && fim > inicio ? fim : null };
     } catch {
-      return { inicio: 0 };
+      return { inicio: 0, fim: null as number | null };
     }
   })();
   const temasComVideo = temas.filter(temaFundo => discursos.some(video => video.tema_id === temaFundo.id));
   const temasFundo = temasComVideo.length ? temasComVideo : temas;
   const chaveIframe = videoAtual ? `${videoAtual.id}-${slot}` : undefined;
-  const fonteIframe = videoId
-    ? `https://www.youtube.com/embed/${videoId}?start=${marcas.inicio}&end=${marcas.inicio + LIMITE}&autoplay=1&mute=0&playsinline=1&rel=0&controls=0&modestbranding=1`
-    : '';
+
+  const parametros = ['autoplay=1', 'mute=0', 'playsinline=1', 'rel=0', 'controls=0', 'modestbranding=1', 'enablejsapi=1'];
+  if (marcas.inicio > 0) parametros.unshift(`start=${marcas.inicio}`);
+  if (marcas.fim !== null) parametros.push(`end=${marcas.fim}`);
+  parametros.push(`origin=${encodeURIComponent(window.location.origin)}`);
+  const fonteIframe = videoId ? `https://www.youtube.com/embed/${videoId}?${parametros.join('&')}` : '';
 
   return <div className="tv-voz-scena">
     <div className="tv-voz-fundo" aria-hidden="true">
@@ -101,11 +151,17 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
           ? <>
               <iframe
                 key={chaveIframe}
+                ref={iframeRef}
                 className="w-full h-full"
                 src={fonteIframe}
                 title={legenda}
                 allow="autoplay; encrypted-media; fullscreen"
                 allowFullScreen
+                onLoad={() => {
+                  transicao.current = false;
+                  aoProgresso(0);
+                  iframeRef.current?.contentWindow?.postMessage('{"event":"listening"}', '*');
+                }}
               />
               <span className="tv-voz-video-badge">VÍDEO {slot}/2</span>
             </>

@@ -26,15 +26,15 @@ const ALVOS: Alvo[] = [
 const semAcento = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function marcasDoVideo(url: string | null | undefined) {
-  if (!url) return { inicio: '0', fim: '18' };
+  if (!url) return { inicio: '0', fim: '' };
   try {
     const alvo = new URL(url);
     return {
       inicio: alvo.searchParams.get('start') ?? alvo.searchParams.get('t')?.replace(/s$/, '') ?? '0',
-      fim: alvo.searchParams.get('end') ?? '18',
+      fim: alvo.searchParams.get('end') ?? '',
     };
   } catch {
-    return { inicio: '0', fim: '18' };
+    return { inicio: '0', fim: '' };
   }
 }
 
@@ -92,8 +92,13 @@ export default function VideosPautasAdmin({ onSaved }: Props) {
     const id = idYoutube(formulario.link);
     if (!id) { setErro(`Informe um link válido do YouTube para ${alvo.rotulo}.`); return; }
     const inicio = Math.max(0, Math.floor(Number(formulario.inicio) || 0));
-    const fim = Math.max(inicio + 1, Math.floor(Number(formulario.fim) || inicio + 18));
-    const link = `https://www.youtube.com/watch?v=${id}&start=${inicio}&end=${fim}&autoplay=1&rel=0`;
+    const fimTexto = formulario.fim.trim();
+    const fim = fimTexto ? Math.max(inicio + 1, Math.floor(Number(fimTexto))) : null;
+    const parametros = [`v=${id}`];
+    if (inicio > 0) parametros.push(`start=${inicio}`);
+    if (fim !== null) parametros.push(`end=${fim}`);
+    parametros.push('autoplay=1', 'rel=0');
+    const link = `https://www.youtube.com/watch?${parametros.join('&')}`;
     const existente = discursos.find(item => item.tema_id === formulario.temaId);
     setSalvando(alvo.chave);
     const dados = {
@@ -133,7 +138,7 @@ export default function VideosPautasAdmin({ onSaved }: Props) {
           <div className="video-pauta-tempos">
             <label>Início (s)<input type="number" min={0} value={formulario?.inicio ?? ''} onChange={evento => alterar(alvo.chave, 'inicio', evento.target.value)} disabled={!ativo}/></label>
             <label>Fim (s)<input type="number" min={1} value={formulario?.fim ?? ''} onChange={evento => alterar(alvo.chave, 'fim', evento.target.value)} disabled={!ativo}/></label>
-            <span>O Modo TV exibe até 18s</span>
+            <span>Deixe o Fim vazio para o vídeo completo</span>
           </div>
           <label>Título exibido na TV<input value={formulario?.titulo ?? ''} onChange={evento => alterar(alvo.chave, 'titulo', evento.target.value)} disabled={!ativo}/></label>
           <div className="video-pauta-actions">

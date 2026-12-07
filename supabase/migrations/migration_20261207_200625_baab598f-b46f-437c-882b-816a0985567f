@@ -1,0 +1,19 @@
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/shorts/17FBeiFjx_k?start=2'
+WHERE id = '31a52725-aa5d-4509-a4bd-0c1b337a7964';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=16'
+WHERE id = 'fb9fe3b4-6d99-4403-bca3-99f6d18b24cd';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=SH0DnDLEWQA&start=24'
+WHERE id = '02e9df38-e47d-4534-9178-6ca2afe3294c';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=ZHLf6cnTsao&start=48'
+WHERE id = 'ac1f41d2-88c0-49fd-8caf-bd32369e3c55';
+
+UPDATE public.discursos_temas
+SET youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=38'
+WHERE id = '525045d2-4de2-4afb-9a2a-d609d6596ca5';
