@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, HardHat, HeartHandshake, Landmark, Save, ShieldCheck, Sparkles, Youtube, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ExternalLink, HeartHandshake, Landmark, Save, ShieldCheck, Sparkles, Users, Youtube, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { idYoutube, type DiscursoTema, type TemaDiscurso } from '@/lib/mandate';
 
@@ -16,11 +16,11 @@ type Alvo = {
 type Formulario = { temaId: string; titulo: string; link: string; inicio: string; fim: string };
 
 const ALVOS: Alvo[] = [
-  { chave: 'familia', rotulo: 'Família', busca: 'familia', icone: HeartHandshake, descricao: 'Defesa da família, proteção e valores.' },
-  { chave: 'seguranca', rotulo: 'Segurança Pública', busca: 'seguranca', icone: ShieldCheck, descricao: 'Segurança e proteção das comunidades.' },
-  { chave: 'infraestrutura', rotulo: 'Infraestrutura', busca: 'infraestrutura', icone: HardHat, descricao: 'Obras, mobilidade e serviços públicos.' },
-  { chave: 'liberdade', rotulo: 'Liberdade', busca: 'liberdade', icone: Sparkles, descricao: 'Liberdade de expressão e de crença.' },
-  { chave: 'plenario', rotulo: 'Plenário', busca: 'plenario', icone: Landmark, descricao: 'Atuação e posicionamentos na CLDF.' },
+  { chave: 'plenario', rotulo: 'Plenário da CLDF', busca: 'plenario', icone: Landmark, descricao: 'Posicionamentos e pronunciamentos na tribuna da CLDF.' },
+  { chave: 'criancas', rotulo: 'Crianças e Família', busca: 'criancas', icone: HeartHandshake, descricao: 'Proteção integral da infância e apoio às famílias.' },
+  { chave: 'valores', rotulo: 'Valores e Preconceito', busca: 'valores', icone: Sparkles, descricao: 'Dignidade, valores cristãos e combate ao preconceito.' },
+  { chave: 'homenagem', rotulo: 'Pioneiros e Servidores', busca: 'homenagem', icone: Users, descricao: 'Reconhecimento aos pioneiros e servidores de Brasília.' },
+  { chave: 'fiscalizacao', rotulo: 'Fiscalização e Ordem', busca: 'fiscalizacao', icone: ShieldCheck, descricao: 'Legalidade, impessoalidade e ordem pública no DF.' },
 ];
 
 const semAcento = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

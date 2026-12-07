@@ -1,0 +1,48 @@
+UPDATE public.temas_discurso
+SET nome = 'Proteção às Crianças e Família',
+    icone = 'familia',
+    descricao = 'Proteção integral das crianças, apoio às famílias e combate ao abuso e à exploração infantil.'
+WHERE id = '6837d9bf-f9fa-43dd-8ab7-4534229ef975';
+
+UPDATE public.temas_discurso
+SET nome = 'Valores e Combate ao Preconceito',
+    icone = 'liberdade',
+    descricao = 'Defesa da dignidade humana, dos valores cristãos e do combate a todo tipo de preconceito.'
+WHERE id = '338e6280-845c-4c08-858b-1d7c7073eb2d';
+
+UPDATE public.temas_discurso
+SET nome = 'Fiscalização e Ordem Pública',
+    icone = 'seguranca',
+    descricao = 'Fiscalização dos atos públicos, defesa da legalidade, da impessoalidade e da ordem pública no DF.'
+WHERE id = 'fdec346c-0db9-494d-b196-b7084be2d51f';
+
+UPDATE public.temas_discurso
+SET nome = 'Homenagem aos Pioneiros e Servidores',
+    icone = 'patria',
+    descricao = 'Reconhecimento aos pioneiros de Brasília e aos servidores públicos do Distrito Federal.'
+WHERE id = '76dda72a-b6dc-4aa6-8859-e7ff02bb3e24';
+
+UPDATE public.discursos_temas
+SET titulo = 'Posicionamento Firme na Tribuna da Câmara Legislativa',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=5&end=23&autoplay=1&rel=0'
+WHERE id = 'fb9fe3b4-6d99-4403-bca3-99f6d18b24cd';
+
+UPDATE public.discursos_temas
+SET titulo = 'Projeto de Lei Contra Abuso Infantil nos Portais do GDF',
+    youtube_url = 'https://www.youtube.com/watch?v=SH0DnDLEWQA&start=10&end=28&autoplay=1&rel=0'
+WHERE id = '02e9df38-e47d-4534-9178-6ca2afe3294c';
+
+UPDATE public.discursos_temas
+SET titulo = 'Moção de Repúdio e Defesa da Dignidade no Plenário',
+    youtube_url = 'https://www.youtube.com/shorts/17FBeiFjx_k?start=2&end=20&autoplay=1&rel=0'
+WHERE id = '31a52725-aa5d-4509-a4bd-0c1b337a7964';
+
+UPDATE public.discursos_temas
+SET titulo = 'Sessão Solene no Plenário da CLDF em Homenagem a Brasília',
+    youtube_url = 'https://www.youtube.com/watch?v=ZHLf6cnTsao&start=15&end=33&autoplay=1&rel=0'
+WHERE id = 'ac1f41d2-88c0-49fd-8caf-bd32369e3c55';
+
+UPDATE public.discursos_temas
+SET titulo = 'Pronunciamento em Defesa da Legalidade e Impessoalidade no DF',
+    youtube_url = 'https://www.youtube.com/watch?v=9f4ThSYr45M&start=25&end=43&autoplay=1&rel=0'
+WHERE id = '525045d2-4de2-4afb-9a2a-d609d6596ca5';

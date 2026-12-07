@@ -1,0 +1,7 @@
+UPDATE public.temas_discurso SET ordem = 1 WHERE id = 'c8bc625a-93c1-4553-97b1-622c56e976ce';
+UPDATE public.temas_discurso SET ordem = 2 WHERE id = '6837d9bf-f9fa-43dd-8ab7-4534229ef975';
+UPDATE public.temas_discurso SET ordem = 3 WHERE id = '338e6280-845c-4c08-858b-1d7c7073eb2d';
+UPDATE public.temas_discurso SET ordem = 4 WHERE id = '76dda72a-b6dc-4aa6-8859-e7ff02bb3e24';
+UPDATE public.temas_discurso SET ordem = 5 WHERE id = 'fdec346c-0db9-494d-b196-b7084be2d51f';
+UPDATE public.temas_discurso SET ordem = 6 WHERE id = 'd2e02e66-8c32-46e0-93de-72ad73d5ede9';
+UPDATE public.temas_discurso SET ordem = 7 WHERE id = '51c6e420-5dcf-488e-91e1-8c73c14a9d5f';
