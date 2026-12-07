@@ -13,7 +13,7 @@ type Props = {
   aoProgresso: (valor: number) => void;
 };
 
-const LIMITE = 20;
+const LIMITE = 18;
 
 export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerrar, aoProgresso }: Props) {
   const [slot, setSlot] = useState<1 | 2>(1);
@@ -110,6 +110,25 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
   const videoId = item?.tipo === 'video' ? idYoutube(item.video?.youtube_url) : null;
   const tema = item?.tema ?? null;
   const legenda = item?.video?.titulo ?? 'Pronunciamento em destaque';
+  const marcas = (() => {
+    if (!item?.video?.youtube_url) return { inicio: null, fim: null };
+    try {
+      const alvo = new URL(item.video.youtube_url);
+      return { inicio: alvo.searchParams.get('start'), fim: alvo.searchParams.get('end') };
+    } catch {
+      return { inicio: null, fim: null };
+    }
+  })();
+  const parametros = new URLSearchParams({
+    autoplay: '1',
+    rel: '0',
+    modestbranding: '1',
+    playsinline: '1',
+    enablejsapi: '1',
+    origin: window.location.origin,
+  });
+  if (marcas.inicio) parametros.set('start', marcas.inicio);
+  if (marcas.fim) parametros.set('end', marcas.fim);
 
   return <div className="tv-voz-scena">
     <div className="tv-voz-fundo" aria-hidden="true">
@@ -129,7 +148,7 @@ export default function CenaVoz({ discursos, temas, historico, pausado, aoEncerr
         {videoId
           ? <iframe
               ref={iframeRef}
-              src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+              src={`https://www.youtube.com/embed/${videoId}?${parametros.toString()}`}
               title={legenda}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen

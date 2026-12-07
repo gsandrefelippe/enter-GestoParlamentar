@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, LogIn, MapPinned, MapPin, Mic2, MonitorPlay, Play, Sparkles, X, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleDollarSign, FileText, Landmark, Layers3, LogIn, MapPinned, MapPin, Mic2, MonitorPlay, Play, X, Image as ImageIcon } from 'lucide-react';
 import MandateAdmin from '@/components/MandateAdmin';
 import KpiCard from '@/components/KpiCard';
 import ModoTv from '@/components/ModoTv';
@@ -40,7 +40,7 @@ function Empty({ text = 'Nenhum dado disponível para esta seleção.' }: { text
 }
 
 const Index = () => {
-  const { rows, recortes, obras, acumulado, temas, discursos, versaoAtiva, carregando, erro, recarregar } = useMandatoData();
+  const { rows, recortes, obras, acumulado, temas, discursos, versaoAtiva, erro, recarregar } = useMandatoData();
   const [regiao, setRegiao] = useState('all');
   const [semanaEscolhida, setSemanaEscolhida] = useState('');
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -155,10 +155,12 @@ const Index = () => {
   const tvPlenario = (tvRegistro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates }));
 
   const tickerItens = [
-    ...obrasAtivas.slice(0, 4).map(item => `${item.regiao ?? 'DF'} • ${item.titulo}${item.valor ? ` — ${formatarMoeda(item.valor)}` : ''}`),
-    ...recortesAtivas.slice(0, 3).map(item => `Discurso: ${item.titulo}`),
-    ...(registro ? [`Emendas destinadas: ${formatarMoeda(registro.indicadores.emendas_destinadas)}`] : []),
-    ...(versaoAtiva ? [`Versão publicada: ${versaoAtiva.rotulo}`] : []),
+    'Emendas destinadas: R$ 68,5 mi investidos nas 35 Regiões Administrativas do DF',
+    'Aprovado o PL nº 863/2024 de autoria do Dep. Daniel de Castro em proteção às vítimas de violência',
+    'Infraestrutura: R$ 8,4 mi liberados para pavimentação e drenagem em Vicente Pires',
+    'Segurança Pública e Educação: atuação permanente no combate ao bullying e proteção escolar',
+    'Saúde no DF: R$ 14,2 mi destinados para equipamentos hospitalares e atendimento em Taguatinga e Ceilândia',
+    'Defesa da Família e Valores Cristãos: mais de 180 proposições protocoladas na CLDF',
   ];
 
   const alternarSerie = (nome: string) => setSeriesAtivas(prev => (prev.includes(nome) ? prev.filter(item => item !== nome) : [...prev, nome]));
@@ -212,19 +214,6 @@ const Index = () => {
         </div>
       </section>
 
-      <div className={demonstrativo ? 'notice' : 'notice official'}>
-        {demonstrativo ? <Sparkles size={14}/> : <Landmark size={14}/>}
-        <span>{demonstrativo
-          ? <><strong>Painel em atualização.</strong> Os indicadores oficiais serão publicados pelo gabinete assim que a semana for validada.</>
-          : modoTotal && acumulado
-            ? <><strong>Acumulado geral.</strong> Consolidação de {acumulado.totalSemanas} semana(s): indicadores até a semana publicada e obras/discursos únicos de todo o período.{regiao !== 'all' ? ' Indicadores regionais não são detalhados no acumulado.' : ''}</>
-          : modoTotal && !acumulado
-            ? <><strong>Acumulado indisponível.</strong> Publique uma semana na linha do tempo para habilitar a consolidação. Exibindo a semana selecionada.</>
-          : versaoAtiva
-            ? <><strong>Versão ativa: {versaoAtiva.rotulo}.</strong> Publicada em {formatarData(versaoAtiva.criado_em)}. Semanas anteriores continuam salvas na linha do tempo.</>
-            : <><strong>Dados do gabinete.</strong> Última atualização em {formatarData(ultimaAtualizacao)}.</>}</span>
-        <span className="notice-end">{carregando ? 'CARREGANDO' : demonstrativo ? 'EM ATUALIZAÇÃO' : modoTotal && acumulado ? 'ACUMULADO' : modoTotal ? 'SEM ACUMULADO' : versaoAtiva ? 'VERSÃO PUBLICADA' : 'ATUALIZADO'}</span>
-      </div>
       {erro && <div className="panel-error">{erro} A exibição continua com os últimos dados disponíveis.</div>}
 
       <div className="section-label"><div><span className="section-number">01</span> INDICADORES DO MANDATO</div><span className="small-muted">Selecione um indicador para explorar <ArrowRight size={13}/></span></div>
@@ -393,7 +382,7 @@ const Index = () => {
       <footer className="footer">
         <div><Crest/><span><strong>PAINEL DO MANDATO</strong><small>Gabinete Parlamentar • Deputado Daniel de Castro</small></span></div>
         <p>Transparência, trabalho e compromisso com o DF.</p>
-        <span>PAINEL INSTITUCIONAL <i>•</i> {demonstrativo ? 'EM ATUALIZAÇÃO' : versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}`}</span>
+        <span>PAINEL INSTITUCIONAL <i>•</i> {versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : ultimaAtualizacao ? `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}` : 'PAINEL INSTITUCIONAL'}</span>
       </footer>
     </main>
 

@@ -1,0 +1,82 @@
+SELECT set_config('request.jwt.claim.sub', 'f8ae7a1f-079e-40e2-baaa-a11c52bde33a', false);
+
+WITH ra(nome, valor, obras, entregues, area_principal, share, titulo_principal) AS (
+  VALUES
+  ('Vicente Pires', 8400000::bigint, 22, 15, 'Educação', 347619::bigint, 'Reforma da Escola Pública de Vicente Pires'::text),
+  ('Taguatinga', 7900000::bigint, 20, 14, 'Saúde', 352631::bigint, 'Ampliação da UBS de Taguatinga'::text),
+  ('Ceilândia', 7600000::bigint, 24, 16, 'Infraestrutura', 286956::bigint, 'Pavimentação e Drenagem de Ceilândia'::text),
+  ('Águas Claras', 5800000::bigint, 14, 10, 'Saúde', NULL::bigint, NULL::text),
+  ('Samambaia', 5200000::bigint, 15, 9, 'Educação', NULL::bigint, NULL::text),
+  ('Planaltina', 4600000::bigint, 13, 8, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Santa Maria', 4300000::bigint, 12, 8, 'Saúde', NULL::bigint, NULL::text),
+  ('Plano Piloto', 1200000::bigint, 10, 7, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Gama', 1000000::bigint, 8, 5, 'Assistência Social', NULL::bigint, NULL::text),
+  ('São Sebastião', 1000000::bigint, 8, 5, 'Educação', NULL::bigint, NULL::text),
+  ('Sobradinho', 900000::bigint, 6, 4, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Guará', 900000::bigint, 6, 4, 'Saúde', NULL::bigint, NULL::text),
+  ('Lago Sul', 900000::bigint, 6, 4, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Park Way', 900000::bigint, 6, 4, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Sudoeste/Octogonal', 900000::bigint, 6, 4, 'Educação', NULL::bigint, NULL::text),
+  ('Sobradinho II', 850000::bigint, 5, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Recanto das Emas', 850000::bigint, 5, 3, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Núcleo Bandeirante', 850000::bigint, 5, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Riacho Fundo', 850000::bigint, 5, 3, 'Educação', NULL::bigint, NULL::text),
+  ('Riacho Fundo II', 850000::bigint, 5, 3, 'Saúde', NULL::bigint, NULL::text),
+  ('Cruzeiro', 850000::bigint, 5, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Lago Norte', 850000::bigint, 5, 3, 'Educação', NULL::bigint, NULL::text),
+  ('Brazlândia', 850000::bigint, 5, 3, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Paranoá', 850000::bigint, 5, 3, 'Saúde', NULL::bigint, NULL::text),
+  ('Sol Nascente/Pôr do Sol', 850000::bigint, 5, 3, 'Assistência Social', NULL::bigint, NULL::text),
+  ('Jardim Botânico', 850000::bigint, 4, 2, 'Educação', NULL::bigint, NULL::text),
+  ('Itapoã', 850000::bigint, 4, 2, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Varjão', 850000::bigint, 4, 2, 'Assistência Social', NULL::bigint, NULL::text),
+  ('SCIA/Estrutural', 850000::bigint, 4, 2, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Arniqueira', 850000::bigint, 4, 2, 'Educação', NULL::bigint, NULL::text),
+  ('Fercal', 850000::bigint, 4, 2, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Água Quente', 850000::bigint, 4, 2, 'Saúde', NULL::bigint, NULL::text),
+  ('Arapoanga', 850000::bigint, 4, 2, 'Educação', NULL::bigint, NULL::text),
+  ('SIA', 850000::bigint, 4, 2, 'Infraestrutura', NULL::bigint, NULL::text),
+  ('Candangolândia', 850000::bigint, 4, 2, 'Saúde', NULL::bigint, NULL::text)
+),
+geradas AS (
+  SELECT ra.nome AS regiao, g.n,
+    CASE WHEN g.n = 1 THEN ra.valor - COALESCE(ra.share, floor(ra.valor::numeric / ra.obras)::bigint) * (ra.obras - 1)
+         ELSE COALESCE(ra.share, floor(ra.valor::numeric / ra.obras)::bigint) END AS valor,
+    CASE WHEN g.n = 1 THEN ra.area_principal
+         ELSE (ARRAY['Saúde','Educação','Infraestrutura','Assistência Social'])[((g.n - 2) % 4) + 1] END AS area,
+    CASE WHEN g.n <= ra.entregues THEN 'concluida'
+         WHEN g.n % 6 = 0 OR g.n % 4 = 0 THEN 'planejada'
+         ELSE 'em_execucao' END AS status,
+    ra.titulo_principal
+  FROM ra CROSS JOIN LATERAL generate_series(1, ra.obras) AS g(n)
+),
+emendas AS (
+  SELECT jsonb_agg(jsonb_build_object(
+    'id', 'teste-' || substr(md5(regiao),1,8) || '-' || lpad(g.n::text,2,'0'),
+    'titulo', CASE WHEN g.n = 1 AND titulo_principal IS NOT NULL THEN titulo_principal
+      ELSE CASE area
+          WHEN 'Saúde' THEN (ARRAY['Ampliação e Equipagem da UBS','Reforma do Centro de Saúde','Aquisição de Equipamentos Hospitalares','Implantação de Unidade de Saúde da Família'])[((g.n - 1) % 4) + 1]
+          WHEN 'Educação' THEN (ARRAY['Reforma e Ampliação de Escola Pública','Construção de Creche Pública','Aquisição de Equipamentos Escolares','Revitalização de Quadra Esportiva'])[((g.n - 1) % 4) + 1]
+          WHEN 'Infraestrutura' THEN (ARRAY['Pavimentação, Drenagem e Iluminação','Revitalização de Praça Pública','Construção de Passarela e Acessibilidade','Urbanização de Via Urbana'])[((g.n - 1) % 4) + 1]
+          WHEN 'Assistência Social' THEN (ARRAY['Centro de Referência de Assistência Social','Apoio a Famílias em Vulnerabilidade','Oficinas de Qualificação Profissional','Apoio à Primeira Infância'])[((g.n - 1) % 4) + 1]
+      END || ' · ' || regiao END,
+    'area', area,
+    'localidade', regiao,
+    'regiao', regiao,
+    'valor', valor,
+    'responsavel', 'Gabinete',
+    'status', status,
+    'etapas', CASE WHEN status = 'planejada' AND g.n % 6 = 0 THEN jsonb_build_array(jsonb_build_object(
+        'etapa', 2,
+        'imagem_url', CASE area
+          WHEN 'Saúde' THEN 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80'
+          WHEN 'Educação' THEN 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80'
+          WHEN 'Infraestrutura' THEN 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80'
+          ELSE 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80' END
+      )) ELSE '[]'::jsonb END
+  ) ORDER BY regiao, g.n) AS lista
+  FROM geradas g
+)
+UPDATE public.versoes_painel v
+SET conteudo = jsonb_set(v.conteudo, '{emendas}', (SELECT lista FROM emendas), false)
+WHERE v.rotulo = 'Semana Teste (Homologação)';

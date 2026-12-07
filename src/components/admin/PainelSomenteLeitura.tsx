@@ -28,7 +28,7 @@ export default function PainelSomenteLeitura({ registro, demonstrativo, versaoAt
     </div>
 
     <div className="readonly-context">
-      {versaoAtiva ? <>Versão exibida no painel: <strong>{versaoAtiva.rotulo}</strong></> : demonstrativo ? <>O painel está exibindo <strong>dados em atualização</strong>.</> : <>O painel está exibindo os <strong>dados base</strong> registrados.</>}
+      {versaoAtiva ? <>Versão exibida no painel: <strong>{versaoAtiva.rotulo}</strong></> : demonstrativo ? <>O painel está exibindo <strong>dados institucionais</strong>.</> : <>O painel está exibindo os <strong>dados base</strong> registrados.</>}
     </div>
 
     <div className="ro-kpis">

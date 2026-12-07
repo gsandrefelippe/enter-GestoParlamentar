@@ -1,0 +1,49 @@
+UPDATE public.temas_discurso
+SET nome = 'Defesa da Família e Valores',
+    descricao = 'Compromisso com a família como base da sociedade, com políticas de proteção, apoio, dignidade e valores cristãos.'
+WHERE icone = 'familia' AND nome = 'Defesa da Família';
+
+INSERT INTO public.temas_discurso (nome, icone, descricao, ordem)
+SELECT 'Fala no Plenário da CLDF', 'patria', 'Posicionamentos, votações e defesa das pautas do Distrito Federal no plenário da Câmara Legislativa.', 6
+WHERE NOT EXISTS (SELECT 1 FROM public.temas_discurso WHERE nome = 'Fala no Plenário da CLDF');
+
+INSERT INTO public.temas_discurso (nome, icone, descricao, ordem)
+SELECT 'Compromisso com Brasília', 'infraestrutura', 'Os desafios, as entregas e o compromisso permanente com Brasília e as regiões administrativas.', 7
+WHERE NOT EXISTS (SELECT 1 FROM public.temas_discurso WHERE nome = 'Compromisso com Brasília');
+
+INSERT INTO public.discursos_temas (tema_id, titulo, youtube_url, data, resumo)
+SELECT id, 'Em Defesa da Família Tradicional e Valores Cristãos',
+       'https://www.youtube.com/embed/bS_g_6HknSo?start=15&end=33&autoplay=1&rel=0',
+       NULL, 'Pronunciamento em defesa da família tradicional, dos valores cristãos e das políticas de proteção à sociedade.'
+FROM public.temas_discurso
+WHERE nome = 'Defesa da Família e Valores'
+  AND NOT EXISTS (SELECT 1 FROM public.discursos_temas WHERE youtube_url LIKE '%bS_g_6HknSo%');
+
+INSERT INTO public.discursos_temas (tema_id, titulo, youtube_url, data, resumo)
+SELECT id, 'Atuação na Comissão de Segurança e Proteção no DF',
+       'https://www.youtube.com/embed/pyozrA_pH6E?start=40&end=58&autoplay=1&rel=0',
+       NULL, 'Atuação na Comissão de Segurança Pública, proteção das comunidades e fortalecimento das forças de segurança do DF.'
+FROM public.temas_discurso
+WHERE nome = 'Segurança Pública'
+  AND NOT EXISTS (SELECT 1 FROM public.discursos_temas WHERE youtube_url LIKE '%pyozrA_pH6E%');
+
+INSERT INTO public.discursos_temas (tema_id, titulo, youtube_url, data, resumo)
+SELECT id, 'Posicionamento Firme no Plenário da Câmara Legislativa',
+       'https://www.youtube.com/embed/9f4ThSYr45M?start=10&end=28&autoplay=1&rel=0',
+       NULL, 'Posicionamento firme no plenário da CLDF em defesa das pautas prioritárias para o Distrito Federal.'
+FROM public.temas_discurso
+WHERE nome = 'Fala no Plenário da CLDF'
+  AND NOT EXISTS (SELECT 1 FROM public.discursos_temas WHERE youtube_url LIKE '%9f4ThSYr45M%');
+
+INSERT INTO public.discursos_temas (tema_id, titulo, youtube_url, data, resumo)
+SELECT id, 'Os Desafios e Entregas pelo Distrito Federal',
+       'https://www.youtube.com/embed/_JCs3xbz0ww?start=20&end=38&autoplay=1&rel=0',
+       NULL, 'Os desafios enfrentados e as entregas do mandato para Brasília e para todas as regiões administrativas.'
+FROM public.temas_discurso
+WHERE nome = 'Compromisso com Brasília'
+  AND NOT EXISTS (SELECT 1 FROM public.discursos_temas WHERE youtube_url LIKE '%_JCs3xbz0ww%');
+
+SELECT t.nome AS tema, d.titulo, d.youtube_url
+FROM public.discursos_temas d
+JOIN public.temas_discurso t ON t.id = d.tema_id
+ORDER BY t.ordem;

@@ -565,7 +565,8 @@ h1, h2, h3, strong { color: var(--ink); }
 .ticker { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(212, 175, 55, .22); background: linear-gradient(90deg, rgba(212, 175, 55, .1), rgba(5, 13, 26, .5) 30%, rgba(5, 13, 26, .5)); padding: 0 48px; height: 34px; overflow: hidden; }
 .ticker-label { font-size: 8px; font-weight: 800; letter-spacing: 1.1px; color: #F3E3A3; white-space: nowrap; border-right: 1px solid rgba(212, 175, 55, .35); padding-right: 12px; }
 .ticker-window { overflow: hidden; flex: 1; }
-.ticker-track { display: flex; gap: 38px; width: max-content; animation: deslizarTicker 42s linear infinite; }
+.ticker-track { display: flex; width: max-content; animation: deslizarTicker 60s linear infinite; }
+.ticker-group { display: flex; gap: 38px; padding-right: 38px; }
 .ticker-item { display: flex; align-items: center; gap: 9px; font-size: 10.5px; color: #FFFFFF; white-space: nowrap; }
 .ticker-item i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(212, 175, 55, .8); flex-shrink: 0; }
 @keyframes deslizarTicker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
