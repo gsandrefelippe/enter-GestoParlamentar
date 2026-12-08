@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 export type FatiaDonut = {
@@ -32,7 +33,7 @@ const TOOLTIP = {
   wrapperStyle: { zIndex: 20 },
 };
 
-export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, atraso = 0, formatar, textoVazio = 'Sem registros nesta semana' }: Props) {
+export default memo(function DonutExecutivo({ titulo, fatias, centroValor, centroRotulo, atraso = 0, formatar, textoVazio = 'Sem registros nesta semana' }: Props) {
   const total = fatias.reduce((soma, fatia) => soma + fatia.valor, 0);
   const comDados = total > 0;
 
@@ -56,8 +57,7 @@ export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotu
                 startAngle={90}
                 endAngle={-270}
                 stroke="none"
-                animationBegin={atraso + 120}
-                animationDuration={1500}
+                isAnimationActive={false}
               >
                 {fatias.map(fatia => <Cell key={fatia.rotulo} fill={fatia.cor}/>)}
               </Pie>
@@ -86,4 +86,4 @@ export default function DonutExecutivo({ titulo, fatias, centroValor, centroRotu
       </> : <div className="tv-donut-vazio">{textoVazio}</div>}
     </div>
   </div>;
-}
+});

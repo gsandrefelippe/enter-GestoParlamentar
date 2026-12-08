@@ -28,6 +28,10 @@ const TOOLTIP_ESTILO = {
   itemStyle: { color: '#FFFFFF', fontSize: 12 },
   labelStyle: { color: '#FFFFFF', fontSize: 12, fontWeight: 700, marginBottom: 4 },
 };
+const MARGEM_PRODUCAO = { top: 24, right: 4, left: -26, bottom: 0 };
+const MARGEM_PLENARIO = { top: 20, right: 15, left: -26, bottom: 0 };
+const TICK_MES = { fill: '#CBD5E1', fontSize: 11 };
+const TICK_VALOR = { fill: '#94A3B8', fontSize: 10 };
 
 function Crest() {
   return <div className="crest" aria-label="Símbolo institucional ilustrativo"><Landmark size={24}/><span>DF</span></div>;
@@ -93,17 +97,17 @@ const Index = () => {
     return datas[datas.length - 1] ?? null;
   }, [base]);
 
-  const producao = (registro?.producao ?? []).map(item => ({ month: item.mes, value: item.valor }));
-  const plenario = (registro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates }));
-  const destinacao = registro?.destinacao ?? [];
-  const total = totalDestinacao(destinacao);
-  const areas = destinacao.map(item => ({
+  const producao = useMemo(() => (registro?.producao ?? []).map(item => ({ month: item.mes, value: item.valor })), [registro]);
+  const plenario = useMemo(() => (registro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates })), [registro]);
+  const destinacao = useMemo(() => registro?.destinacao ?? [], [registro]);
+  const total = useMemo(() => totalDestinacao(destinacao), [destinacao]);
+  const areas = useMemo(() => destinacao.map(item => ({
     name: item.area,
     valor: item.valor,
     value: item.valor / 1000000,
     percentage: total > 0 ? Math.round((item.valor / total) * 100) : 0,
     color: AREA_CORES[item.area] ?? '#94A3B8',
-  }));
+  })), [destinacao, total]);
 
   const obrasVisiveis = obrasAtivas.filter(item => (!area || item.area === area) && (regiao === 'all' || item.regiao === regiao));
   const obra = obrasVisiveis.find(item => item.id === obraId) ?? obrasVisiveis[0];
@@ -167,8 +171,8 @@ const Index = () => {
   const tvRegistro = acumulado?.registro ?? registro;
   const tvObras = acumulado?.obras ?? obrasAtivas;
   const tvRecortes = acumulado?.recortes ?? recortesAtivas;
-  const tvProducao = (tvRegistro?.producao ?? []).map(item => ({ month: item.mes, value: item.valor }));
-  const tvPlenario = (tvRegistro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates }));
+  const tvProducao = useMemo(() => (tvRegistro?.producao ?? []).map(item => ({ month: item.mes, value: item.valor })), [tvRegistro]);
+  const tvPlenario = useMemo(() => (tvRegistro?.plenario ?? []).map(item => ({ month: item.mes, Votações: item.votacoes, Pronunciamentos: item.pronunciamentos, Debates: item.debates })), [tvRegistro]);
 
   const tickerItens = [
     'Emendas destinadas: R$ 68,5 mi investidos nas 35 Regiões Administrativas do DF',
@@ -192,8 +196,7 @@ const Index = () => {
         <div className="header-mark" aria-hidden="true"><Landmark size={104} strokeWidth={0.55}/></div>
         <div className="brand-central">
           <span className="brand-eyebrow">PAINEL DO MANDATO</span>
-          <div className="brand-name" onDoubleClick={revelarAcoes}>DEP. DANIEL DE CASTRO</div>
-          <span className="brand-subtitle">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
+          <div className="brand-name" onDoubleClick={revelarAcoes}>DEP. PR. DANIEL DE CASTRO</div>
         </div>
       </div>
     </header>
@@ -202,9 +205,8 @@ const Index = () => {
       <button onClick={entrarApresentacao}><MonitorPlay size={13}/> Modo TV</button>
       <button onClick={abrirLogin}><LogIn size={13}/> Entrar</button>
     </div>}
-    <Ticker itens={tickerItens}/>
 
-    <main className="dashboard">
+    <main className="dashboard com-ticker">
       <section className="intro">
         <div>
           <div className="section-kicker"><span/> GESTÃO PARLAMENTAR <i/> DISTRITO FEDERAL</div>
@@ -278,16 +280,16 @@ const Index = () => {
           <PanelTitle eyebrow="ATIVIDADE LEGISLATIVA" title="Produção Legislativa" icon={BarChart3} extra={<span className="period-tag">MENSAL</span>}/>
           <div className="panel-description">Projetos apresentados ao longo do tempo</div>
           <div className="chart-box">{producao.length === 0 ? <Empty/> : <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={producao} margin={{ top: 24, right: 4, left: -26, bottom: 0 }}>
+            <BarChart data={producao} margin={MARGEM_PRODUCAO}>
               <defs>
                 <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7DD3FC"/><stop offset="100%" stopColor="#0EA5E9"/></linearGradient>
                 <linearGradient id="barGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6EE7B7"/><stop offset="100%" stopColor="#10B981"/></linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 11 }} dy={10}/>
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 10 }} allowDecimals={false}/>
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK_MES} dy={10}/>
+              <YAxis axisLine={false} tickLine={false} tick={TICK_VALOR} allowDecimals={false}/>
               <Tooltip {...TOOLTIP_ESTILO} formatter={valorBarra => [valorBarra, 'Projetos']}/>
-              <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={32}>
+              <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false}>
                 {producao.map((_, indice) => <Cell key={indice} fill={indice % 2 ? 'url(#barGreen)' : 'url(#barGradient)'}/>)}
                 <LabelList dataKey="value" position="top" fill="#F8FAFC" fontSize={10}/>
               </Bar>
@@ -301,12 +303,12 @@ const Index = () => {
           <div className="panel-description">Atuação em votações, falas e debates</div>
           <div className="line-legend">{Object.keys(SERIES).map(nome => <button key={nome} onClick={() => alternarSerie(nome)} className={seriesAtivas.includes(nome) ? '' : 'off'}><i style={{ background: SERIES[nome] }}/>{nome}</button>)}</div>
           <div className="chart-box line-box">{plenario.length === 0 ? <Empty/> : <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={plenario} margin={{ top: 20, right: 15, left: -26, bottom: 0 }}>
+            <LineChart data={plenario} margin={MARGEM_PLENARIO}>
               <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
-              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 11 }} dy={10}/>
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 10 }}/>
+              <XAxis dataKey="month" axisLine={false} tickLine={false} tick={TICK_MES} dy={10}/>
+              <YAxis axisLine={false} tickLine={false} tick={TICK_VALOR}/>
               <Tooltip {...TOOLTIP_ESTILO}/>
-              {Object.keys(SERIES).filter(nome => seriesAtivas.includes(nome)).map(nome => <Line key={nome} type="monotone" dataKey={nome} stroke={SERIES[nome]} strokeWidth={2.2} dot={{ r: 3, fill: SERIES[nome], strokeWidth: 0 }} activeDot={{ r: 5 }}>
+              {Object.keys(SERIES).filter(nome => seriesAtivas.includes(nome)).map(nome => <Line key={nome} type="monotone" dataKey={nome} stroke={SERIES[nome]} strokeWidth={2.2} dot={{ r: 3, fill: SERIES[nome], strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false}>
                 <LabelList dataKey={nome} position="top" fill={SERIES[nome]} fontSize={9}/>
               </Line>)}
             </LineChart>
@@ -344,7 +346,7 @@ const Index = () => {
             <div className="donut-wrap">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={areas} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="89%" paddingAngle={3} stroke="none" onClick={entrada => setArea(area === entrada.name ? null : String(entrada.name))}>
+                  <Pie data={areas} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="89%" paddingAngle={3} stroke="none" isAnimationActive={false} onClick={entrada => setArea(area === entrada.name ? null : String(entrada.name))}>
                     {areas.map(item => <Cell key={item.name} fill={item.color} opacity={area && area !== item.name ? .35 : 1} style={{ cursor: 'pointer' }}/>)}
                   </Pie>
                   <Tooltip {...TOOLTIP_ESTILO} formatter={valor => [`R$ ${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`, 'Destinado']}/>
@@ -414,6 +416,8 @@ const Index = () => {
         <span>PAINEL INSTITUCIONAL <i>•</i> {versaoAtiva ? versaoAtiva.rotulo.toUpperCase() : ultimaAtualizacao ? `ATUALIZADO EM ${formatarData(ultimaAtualizacao)}` : 'PAINEL INSTITUCIONAL'}</span>
       </footer>
     </main>
+
+    <Ticker itens={tickerItens} fixo/>
 
     {apresentacao && <ModoTv
       aoFechar={sairApresentacao}

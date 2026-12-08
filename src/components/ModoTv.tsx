@@ -144,6 +144,7 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
   const [controles, setControles] = useState(true);
   const [ocioso, setOcioso] = useState(false);
   const [progressoVoz, setProgressoVoz] = useState(0);
+  const [focoCena4, setFocoCena4] = useState(0);
   const videosExibidosIds = useRef<string[]>([]);
 
   const proxima = useCallback(() => setEstado(atual => ({ cena: (atual.cena + 1) % CENAS.length, segundos: 0 })), []);
@@ -310,12 +311,77 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
     ];
   }, [obras, destinacao, demonstrativo]);
 
+  useEffect(() => {
+    if (estado.cena !== 3 || pausado) return;
+    setFocoCena4(0);
+    const total = Math.max(1, graficos.length);
+    const id = window.setInterval(() => setFocoCena4(atual => (atual + 1) % total), 3500);
+    return () => window.clearInterval(id);
+  }, [estado.cena, pausado, graficos.length]);
+
+  const cenaGraficos = useMemo(() => <>
+    <div className="tv-chart-card">
+      <h3>Produção Legislativa</h3>
+      <div className="tv-chart-box">
+        {producao.length === 0 ? <p className="tv-empty">Sem produção registrada.</p> : <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={producao} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 13 }}/>
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 12 }}/>
+            <Tooltip {...TOOLTIP}/>
+            <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={46} isAnimationActive={false}>
+              {producao.map((_, indice) => <Cell key={indice} fill={indice % 2 ? '#10B981' : '#38BDF8'}/>)}
+              <LabelList dataKey="value" position="top" fill="#FFFFFF" fontSize={12}/>
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>}
+      </div>
+    </div>
+    <div className="tv-chart-card">
+      <h3>Participação em Plenário</h3>
+      <div className="tv-chart-box">
+        {plenario.length === 0 ? <p className="tv-empty">Sem participação registrada.</p> : <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={plenario} margin={{ top: 20, right: 14, left: -20, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 13 }}/>
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 12 }}/>
+            <Tooltip {...TOOLTIP}/>
+            {Object.keys(SERIES).map(nome => <Line key={nome} type="monotone" dataKey={nome} stroke={SERIES[nome]} strokeWidth={3} dot={{ r: 4, fill: SERIES[nome], strokeWidth: 0 }} isAnimationActive={false}>
+              <LabelList dataKey={nome} position="top" fill={SERIES[nome]} fontSize={10}/>
+            </Line>)}
+          </LineChart>
+        </ResponsiveContainer>}
+      </div>
+      <div className="tv-line-legend">{Object.keys(SERIES).map(nome => <span key={nome}><i style={{ background: SERIES[nome] }}/>{nome}</span>)}</div>
+    </div>
+  </>, [producao, plenario]);
+
+  const cenaEntregas = useMemo(() => graficos.map((grafico, indice) => {
+    const obra = vitrine[indice] ?? null;
+    const foto = obra ? fotoDaObra(obra) ?? imagemTematica(obra.area) : null;
+    return <div className={`tv-col ${indice === focoCena4 ? 'is-active' : 'is-dim'}`} key={obra ? obra.id : `slot-${indice}`}>
+      {obra ? <article className="tv-delivery">
+        <div className="tv-delivery-photo">
+          {foto ? <img src={foto} alt={obra.titulo} loading="lazy"/> : <div className="tv-photo-empty"><Landmark size={30}/><span>Sem foto cadastrada</span></div>}
+        </div>
+        <div className="tv-delivery-body">
+          <span className="eyebrow">{obra.area} {obra.regiao ? `• ${obra.regiao}` : ''}</span>
+          <h3>{obra.titulo}</h3>
+          <strong className="tv-delivery-value">{formatarMoeda(obra.valor ?? 0)}</strong>
+          <Segmentos obra={obra}/>
+        </div>
+      </article> : <article className="tv-delivery tv-delivery-vazio">
+        <div className="tv-photo-empty"><Landmark size={30}/><span>Sem entrega cadastrada</span></div>
+      </article>}
+      <DonutExecutivo {...grafico} atraso={indice * 60}/>
+    </div>;
+  }), [graficos, vitrine, focoCena4]);
+
   return <div className={`tv-root ${ocioso ? 'idle' : ''}`}>
     <header className="tv-header">
       <div className="tv-brand-central">
         <span className="tv-kicker">PAINEL DO MANDATO</span>
-        <strong>DEP. DANIEL DE CASTRO</strong>
-        <span className="tv-brand-sub">GABINETE PARLAMENTAR • PP • CLDF • DISTRITO FEDERAL</span>
+        <strong>DEP. PR. DANIEL DE CASTRO</strong>
       </div>
     </header>
     <div className="tv-progress"><i style={{ width: `${progresso}%` }}/></div>
@@ -345,66 +411,21 @@ export default function ModoTv({ aoFechar, registro, demonstrativo, producao, pl
         </div>
       </section>}
 
-      {estado.cena === 2 && <section className="tv-scene tv-cena tv-cena-3" key="cena-3">
-        <div className="tv-chart-card">
-          <h3>Produção Legislativa</h3>
-          <div className="tv-chart-box">
-            {producao.length === 0 ? <p className="tv-empty">Sem produção registrada.</p> : <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={producao} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 13 }}/>
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 12 }}/>
-                <Tooltip {...TOOLTIP}/>
-                <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={46}>
-                  {producao.map((_, indice) => <Cell key={indice} fill={indice % 2 ? '#10B981' : '#38BDF8'}/>)}
-                  <LabelList dataKey="value" position="top" fill="#FFFFFF" fontSize={12}/>
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>}
-          </div>
-        </div>
-        <div className="tv-chart-card">
-          <h3>Participação em Plenário</h3>
-          <div className="tv-chart-box">
-            {plenario.length === 0 ? <p className="tv-empty">Sem participação registrada.</p> : <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={plenario} margin={{ top: 20, right: 14, left: -20, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#1E3A5F" strokeDasharray="3 5"/>
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#CBD5E1', fontSize: 13 }}/>
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94A3B8', fontSize: 12 }}/>
-                <Tooltip {...TOOLTIP}/>
-                {Object.keys(SERIES).map(nome => <Line key={nome} type="monotone" dataKey={nome} stroke={SERIES[nome]} strokeWidth={3} dot={{ r: 4, fill: SERIES[nome], strokeWidth: 0 }}>
-                  <LabelList dataKey={nome} position="top" fill={SERIES[nome]} fontSize={10}/>
-                </Line>)}
-              </LineChart>
-            </ResponsiveContainer>}
-          </div>
-          <div className="tv-line-legend">{Object.keys(SERIES).map(nome => <span key={nome}><i style={{ background: SERIES[nome] }}/>{nome}</span>)}</div>
-        </div>
+      <section
+        className={`tv-scene tv-cena tv-cena-3${estado.cena === 2 ? '' : ' tv-cena-standby'}`}
+        key="cena-3"
+        aria-hidden={estado.cena !== 2}
+      >
+        {cenaGraficos}
+      </section>
 
-      </section>}
-
-      {estado.cena === 3 && <section className="tv-scene tv-cena tv-cena-4" key="cena-4">
-        {graficos.map((grafico, indice) => {
-          const obra = vitrine[indice] ?? null;
-          const foto = obra ? fotoDaObra(obra) ?? imagemTematica(obra.area) : null;
-          return <div className="tv-col" key={obra ? obra.id : `slot-${indice}`}>
-            {obra ? <article className="tv-delivery">
-              <div className="tv-delivery-photo">
-                {foto ? <img src={foto} alt={obra.titulo} loading="lazy"/> : <div className="tv-photo-empty"><Landmark size={30}/><span>Sem foto cadastrada</span></div>}
-              </div>
-              <div className="tv-delivery-body">
-                <span className="eyebrow">{obra.area} {obra.regiao ? `• ${obra.regiao}` : ''}</span>
-                <h3>{obra.titulo}</h3>
-                <strong className="tv-delivery-value">{formatarMoeda(obra.valor ?? 0)}</strong>
-                <Segmentos obra={obra}/>
-              </div>
-            </article> : <article className="tv-delivery tv-delivery-vazio">
-              <div className="tv-photo-empty"><Landmark size={30}/><span>Sem entrega cadastrada</span></div>
-            </article>}
-            <DonutExecutivo {...grafico} atraso={indice * 120}/>
-          </div>;
-        })}
-      </section>}
+      <section
+        className={`tv-scene tv-cena tv-cena-4${estado.cena === 3 ? '' : ' tv-cena-standby'}`}
+        key="cena-4"
+        aria-hidden={estado.cena !== 3}
+      >
+        {cenaEntregas}
+      </section>
 
       {estado.cena === 4 && <section className="tv-scene tv-cena tv-cena-5" key="cena-5">
         <CenaVoz

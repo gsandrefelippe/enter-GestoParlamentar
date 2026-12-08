@@ -1,8 +1,8 @@
-type Props = { itens: string[]; variante?: 'header' | 'tv' };
+type Props = { itens: string[]; variante?: 'header' | 'tv'; fixo?: boolean };
 
-export default function Ticker({ itens, variante = 'header' }: Props) {
+export default function Ticker({ itens, variante = 'header', fixo = false }: Props) {
   const lista = itens.length ? itens : ['Painel do Mandato • aguardando atualização semanal'];
-  return <div className={`ticker ticker-${variante}`} aria-label="Últimas atualizações do mandato">
+  return <div className={`ticker ticker-${variante}${fixo ? ' ticker-fixo' : ''}`} aria-label="Últimas atualizações do mandato">
     <span className="ticker-label">ÚLTIMAS ATUALIZAÇÕES</span>
     <div className="ticker-window">
       <div className="ticker-track">
